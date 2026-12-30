@@ -64,7 +64,7 @@ A coluna `TARGET` de `application_train` é o alvo da competição do Kaggle, co
 
 **Alternativas consideradas:** mais de 5 dias e mais de 30 dias.
 
-**Motivo:** no histórico completo, 27,7% dos clientes já tiveram atraso acima de 5 dias, 13,3% acima de 15 dias e 5,2% acima de 30 dias (ver `sql/exploration/installment_timing.sql`). Acima de 5 dias marcaria quase um terço da carteira e incluiria atrasos de atrito, como fim de semana e compensação bancária. Acima de 30 dias é o padrão de mercado para inadimplência de crédito, mas seria raro demais na janela de previsão para treinar o modelo. Quinze dias representa atraso que já compromete o caixa do mês, coerente com a pergunta de negócio. Para testar a robustez da escolha, o modelo também foi treinado com o limite de 30 dias (`notebooks/02_modelo.ipynb`, seção 8), e a comparação está no README.
+**Motivo:** no histórico completo, 27,7% dos clientes já tiveram atraso acima de 5 dias, 13,3% acima de 15 dias e 5,2% acima de 30 dias (ver `sql/exploration/installment_timing.sql`). Acima de 5 dias marcaria quase um terço da carteira e incluiria atrasos de atrito, como fim de semana e compensação bancária. Acima de 30 dias é o padrão de mercado para inadimplência de crédito, mas seria raro demais na janela de previsão para treinar o modelo. Quinze dias representa atraso que já compromete o caixa do mês, coerente com a pergunta de negócio. Para testar a robustez da escolha, o modelo também foi treinado com o limite de 30 dias (`notebooks/02_modelo.ipynb`, seção 7), e a comparação está no README.
 
 ## 13. Data de corte: 365 dias antes do pedido atual
 
@@ -75,6 +75,8 @@ A coluna `TARGET` de `application_train` é o alvo da competição do Kaggle, co
 **Motivo:** o corte em -365 preserva mais clientes (202.341 contra 175.841) e mais que o dobro de casos de risco (3.480 contra 1.558), o que dá mais exemplos para o modelo aprender. Esses números são da comparação feita antes da revisão do item 15, que depois tirou do período de previsão os contratos abertos após o corte; a comparação entre os dois cortes não foi refeita depois disso. Os números da base final estão no item 15. A taxa de risco na janela é de 1,7%: a base é desbalanceada, por isso o modelo será avaliado pela capacidade de ordenar os clientes de risco no topo da lista, e não pela acurácia.
 
 **Censura:** parcelas que vencem nos últimos 15 dias antes do dia 0 ficam fora do período de previsão, porque não houve tempo de observar um atraso acima de 15 dias nelas.
+
+**Cortes anteriores:** o mesmo desenho foi repetido nos cortes -730 e -1095, um e dois anos antes, para treinar e testar o modelo no tempo (item 23). O corte -365 continua sendo a carteira atual, usada no teste, na régua e no painel.
 
 ## 14. Base por cliente: clientes sem cadastro e momento do cadastro
 
@@ -98,9 +100,11 @@ Na base, as datas são relativas a um novo pedido de crédito feito por cada cli
 
 ## 17. Decisões da análise exploratória
 
-**Clientes sem cadastro ficam no modelo.** A taxa de risco deles (1,51%) é próxima da dos clientes com cadastro (1,70%), e o comportamento de pagamento deles está completo. Como o modelo final usa só o comportamento (item 19), eles são tratados exatamente como os demais. O indicador `has_profile` e o tratamento dos campos vazios do cadastro ficam só na comparação com cadastro do notebook 02.
+A análise exploratória usa só a carteira de treino (corte -730; ver item 23), para que nenhuma decisão do modelo seja tomada olhando o período em que ele é testado.
 
-**Tipos de renda raros são agrupados.** Desempregado (15 clientes), licença-maternidade (1) e estudante (3) viram "outros": percentuais calculados sobre tão poucos clientes não são confiáveis. O agrupamento vale para a comparação com cadastro e para o painel.
+**Clientes sem cadastro ficam no modelo.** A taxa de risco deles (1,9%) é um pouco menor que a dos clientes com cadastro (2,6%), e o comportamento de pagamento deles está completo. Como o modelo final usa só o comportamento (item 19), eles são tratados exatamente como os demais. O indicador `has_profile` e o tratamento dos campos vazios do cadastro ficam só na comparação com cadastro do notebook 02.
+
+**Tipos de renda raros são agrupados.** Desempregado (8 clientes), licença-maternidade (2) e estudante (2) viram "outros": percentuais calculados sobre tão poucos clientes não são confiáveis. O agrupamento vale para a comparação com cadastro e para o painel.
 
 **Prioridade para o comportamento de pagamento.** O histórico e, principalmente, o atraso recente separam o risco muito melhor que o cadastro (ver `notebooks/01_exploracao.ipynb`). O cadastro também é posterior à data de corte, o que reforça usá-lo como informação complementar.
 
@@ -108,13 +112,13 @@ Na base, as datas são relativas a um novo pedido de crédito feito por cada cli
 
 **Avaliação:** a base é desbalanceada (1,7% em risco), então a métrica principal é a qualidade do topo da lista: precisão média (AP) e o percentual dos casos de risco e do valor em risco capturados nos 10% e 20% de maior score. A AUC é reportada como apoio. A acurácia não é usada.
 
-**Comparação:** uma regra simples (ordenar pelo % de atraso recente) serve de referência; regressão logística e gradient boosting só se justificam se a superarem. O modelo é escolhido por validação cruzada em 5 partes dentro do treino; o teste (30% dos clientes, estratificado) é usado só para medir o modelo já escolhido. Nenhuma escolha do projeto é feita olhando o teste.
+**Comparação:** uma regra simples (ordenar pelo % de atraso recente) serve de referência; regressão logística e gradient boosting só se justificam se a superarem. O modelo é escolhido por validação cruzada em 5 partes dentro do treino (carteira do corte -730); o teste é a carteira do ano seguinte (corte -365) e é usado só para medir o modelo já escolhido (item 23). Nenhuma escolha do projeto é feita olhando o teste.
 
 **Desbalanceamento:** peso de classe (`class_weight="balanced"`) no treino, seguido de calibração isotônica, porque o peso de classe infla as probabilidades e o valor esperado em risco depende de probabilidades realistas.
 
 **Variáveis fora do modelo:** o valor a receber no período (`scheduled_window_amount`, previsto no corte; ver item 22) é usado só para medir o valor em risco, não como variável.
 
-**Scores finais:** cada cliente recebe a probabilidade de um modelo que não o viu no treino (validação cruzada sobre a base inteira), gravada em `analytics.client_scores` com o valor esperado em risco e o decil de risco.
+**Scores finais:** as probabilidades calibradas do teste, dadas pelo modelo treinado no corte -730, gravadas em `analytics.client_scores` com o valor esperado em risco e o decil de risco. São as que a empresa teria no dia -365.
 
 ## 19. Modelo final só com o comportamento de pagamento
 
@@ -122,11 +126,11 @@ Na base, as datas são relativas a um novo pedido de crédito feito por cada cli
 
 **Alternativa considerada:** usar também o cadastro.
 
-**Motivo:** o cadastro é do pedido atual, posterior à data de corte (item 14), e não é um critério justo para decidir como cobrar alguém: dois clientes com o mesmo histórico de pagamento devem receber a mesma abordagem. O notebook 02 (seção 8.1) mede o custo dessa escolha por validação cruzada dentro do treino. Com o cadastro, a AUC subiria de 0,766 para 0,773, a precisão média de 0,134 para 0,136, os casos no top 10% de 47,4% para 47,7% e o valor em risco capturado no top 10% de 49,2% para 49,4%. O ganho é pequeno diante dos dois motivos acima.
+**Motivo:** o cadastro é do pedido atual, posterior à data de corte (item 14), e não é um critério justo para decidir como cobrar alguém: dois clientes com o mesmo histórico de pagamento devem receber a mesma abordagem. O notebook 02 (seção 8) mede o custo dessa escolha por validação cruzada dentro do treino. Com o cadastro, a AUC subiria de 0,769 para 0,777, a precisão média de 0,177 para 0,179, os casos no top 10% de 46,6% para 47,0% e o valor em risco capturado no top 10% de 41,5% para 41,8%. O ganho é pequeno diante dos dois motivos acima.
 
 ## 20. Régua de cobrança
 
-**Fila ordenada pelo valor esperado em risco** (probabilidade × valor a receber), e não só pela probabilidade, porque a pergunta do projeto é sobre caixa. O notebook 03 compara as duas filas.
+**Fila ordenada pelo valor esperado em risco** (probabilidade × valor a receber), e não só pela probabilidade, porque a pergunta do projeto é sobre caixa. O notebook 04 compara as duas filas.
 
 **Quatro ações:** renegociação (10% do topo da fila com atraso acima de 30 dias nos 6 meses antes do corte), contato (restante dos 10% do topo), lembrete (os 20% seguintes) e monitoramento (os 70% restantes). Os cortes de 10% e 30% representam a capacidade de uma equipe que atende pessoalmente 1 em cada 10 clientes e envia mensagens automáticas para mais 2 em cada 10; na prática, seriam ajustados à capacidade real. O resultado fica em `analytics.collection_strategy`.
 
@@ -146,6 +150,28 @@ Na base, as datas são relativas a um novo pedido de crédito feito por cada cli
 
 **Variáveis de carteira no corte:** parcelas vencidas e ainda em aberto no dia do corte (quantidade e valor), contratos ativos, saldo a vencer, dias desde o último contrato e contratos feitos no último ano. Todas usam só informação disponível no corte. O notebook 02 compara, por validação cruzada no treino, o modelo com e sem essas variáveis, e fica com o conjunto de maior precisão média.
 
-**Quanto do ganho é do modelo:** o notebook 03 compara quatro filas (só valor, regra × valor, modelo só probabilidade e modelo × valor). A diferença entre "regra × valor" e "modelo × valor" mostra o ganho que vem do modelo, separado do ganho que vem de olhar o valor.
+**Quanto do ganho é do modelo:** o notebook 04 compara quatro filas (só valor, regra × valor, modelo só probabilidade e modelo × valor). A diferença entre "regra × valor" e "modelo × valor" mostra o ganho que vem do modelo, separado do ganho que vem de olhar o valor.
 
-**Resultado:** as variáveis de carteira elevaram a precisão média na validação cruzada de 0,110 para 0,124 (regressão logística) e de 0,109 para 0,134 (gradient boosting), que passou a ser o modelo escolhido. A parcela vencida e ainda em aberto no corte virou a segunda variável mais importante. Na régua, com 10% da carteira: só valor alcança 41,1% do valor em risco, regra × valor 53,9% e modelo × valor 58,9%. O ganho do modelo sobre a melhor alternativa sem modelo é de 5,0 pontos (8,2 pontos com 5% da carteira).
+**Resultado:** as variáveis de carteira elevaram a precisão média na validação cruzada do treino de 0,132 para 0,150 (regressão logística) e de 0,153 para 0,177 (gradient boosting), que é o modelo escolhido. A parcela vencida e ainda em aberto no corte é a segunda variável mais importante. Na régua, com 10% da carteira, só valor alcança 41,1% do valor em risco, regra × valor 54,6% e modelo × valor 54,7%. O ganho do modelo em valor aparece no topo da fila (42,4% contra 39,1% com 5% da carteira) e em clientes: com 10% da carteira, a fila do modelo alcança 37,7% dos clientes que atrasaram, contra 29,0% da regra × valor. Os números da primeira versão deste item, medidos com a validação comum, mostravam um ganho maior em valor que não se sustenta no ano seguinte (item 23).
+
+## 23. Modelo treinado num ano e testado no seguinte
+
+**Problema encontrado na revisão:** a primeira versão testava o modelo sorteando 30% dos clientes da mesma carteira (corte -365). Em operação, isso não existe: no dia do corte, ninguém sabe ainda quem vai atrasar naquele ano. O modelo precisa ser treinado com uma carteira passada, cujo resultado já é conhecido, e aplicado na atual.
+
+**Desenho:** a base por cliente passou a ser montada em três datas de corte, com um ano entre elas (`analytics.client_snapshot`, procedimento `analytics.build_client_snapshot` no script SQL 05). O resultado de cada corte é conhecido até o corte seguinte: o período de previsão do corte -730 termina no dia -380, e uma parcela ainda sem pagamento no dia -365 já passou de 15 dias de atraso.
+- **Treino:** carteira do corte -730 (110.668 clientes, 2,5% em risco). A análise exploratória e a escolha do modelo usam só esta carteira.
+- **Teste:** carteira do corte -365 (156.333 clientes, 1,7% em risco), a carteira atual. As probabilidades do teste são as de produção e vão para a régua e o painel.
+- **Repetição:** carteira do corte -1095, para repetir o teste um ano antes (notebook 03).
+
+Parte dos clientes aparece em mais de uma carteira, em momentos diferentes (43% dos clientes do teste estavam no treino). É o que acontece em operação, e o modelo não vê o resultado do teste em nenhum momento.
+
+**Alternativa considerada:** manter a validação comum e só citar o teste no tempo como ressalva. Descartada porque a validação comum superestima o resultado que importa para o negócio.
+
+**O que o teste no tempo mostrou (notebooks 02 e 03):**
+- **Achar os clientes de risco se sustenta:** 45,4% dos casos no top 10% no ano seguinte, contra 46,9% na validação comum, e 5,6 pontos acima da regra simples. O teste repetido um ano antes dá o mesmo resultado (46,5%, 5,1 pontos acima da regra).
+- **O ganho em valor encolhe:** na fila por valor esperado, a validação comum mostrava o modelo 5,1 pontos acima da regra × valor com 10% da carteira; no ano seguinte, a diferença é de 0,1 ponto. O ganho que resiste está no topo da fila (3,3 pontos com 5% da carteira) e em clientes (item 22).
+- **Mais histórico não ajuda:** treinar com dois anos (-1095 e -730) dá o mesmo resultado que treinar com um.
+- **A carteira ficou estável, mas a taxa de risco caiu:** todos os PSI das variáveis e do score ficaram abaixo de 0,06, enquanto a taxa de risco caiu de 4,6% para 2,5% e 1,7%. O PSI não enxerga mudança no resultado.
+- **As probabilidades sobem de nível no ano seguinte:** a calibração aprende a taxa do ano de treino. No teste, o modelo prevê 2,1% de risco médio para 1,7% reais. O valor esperado em risco total bateu com o real por compensação; no teste de um ano antes, ficou 40% acima.
+
+**Consequência para a operação:** retreinar o modelo a cada ano com a carteira mais recente, monitorar a taxa de risco real junto com o PSI, recalibrar o nível das probabilidades quando a taxa mudar e tratar o valor esperado em risco como ordem de grandeza para o caixa.

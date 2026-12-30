@@ -81,11 +81,23 @@ Dados cadastrais do cliente no momento do pedido atual.
 
 ## Camada analytics (usada pelo Power BI)
 
-As quatro tabelas se ligam por `client_id`. As três primeiras têm uma linha por cliente; a view tem uma linha por parcela.
+As tabelas do Power BI se ligam por `client_id`: `client_base`, `client_scores` e `collection_strategy` têm uma linha por cliente; a view `installment_status` tem uma linha por parcela. A tabela `client_snapshot` é usada pelos notebooks do modelo.
+
+### analytics.client_snapshot
+
+Criada em `sql/05_analytics_client_base.sql` pelo procedimento `analytics.build_client_snapshot`, que recebe a data de corte como parâmetro. Guarda a base por cliente em três datas de corte, com um ano entre elas (ver `docs/decisoes.md`, item 23):
+
+| Corte | Período de previsão | Clientes | Uso |
+| --- | --- | --- | --- |
+| -1095 | -1095 a -745 | 72.142 | Repetição do teste um ano antes (notebook 03) |
+| -730 | -730 a -380 | 110.668 | Treino do modelo e análise exploratória |
+| -365 | -365 a -15 | 156.333 | Teste do modelo e carteira atual (copiada para `client_base`) |
+
+Chave primária: (`cutoff_day`, `client_id`). As colunas são as mesmas de `client_base`, mais `cutoff_day` (a data de corte da linha). Em cada corte, o período de previsão vai do corte até 350 dias depois, e os 6 meses "recentes" são os 180 dias antes do corte.
 
 ### analytics.client_base
 
-Criada em `sql/05_analytics_client_base.sql`. Data de corte no dia -365 e período de previsão do dia -365 ao dia -15 (ver `docs/decisoes.md`, itens 12, 13 e 15). Só entram clientes com parcelas antes do corte e no período de previsão: 156.333 clientes.
+Criada em `sql/05_analytics_client_base.sql`, como cópia do corte -365 de `client_snapshot`: a carteira atual, usada no teste do modelo, na régua e no Power BI. Período de previsão do dia -365 ao dia -15 (ver `docs/decisoes.md`, itens 12, 13 e 15). Só entram clientes com parcelas antes do corte e no período de previsão: 156.333 clientes.
 
 | Coluna | Descrição |
 | --- | --- |
@@ -117,18 +129,18 @@ Criada em `sql/05_analytics_client_base.sql`. Data de corte no dia -365 e perío
 
 ### analytics.client_scores
 
-Gravada pelo notebook 02.
+Gravada pelo notebook 02. Os scores são da carteira atual (corte -365), dados por um modelo treinado só com a carteira do ano anterior (corte -730).
 
 | Coluna | Descrição |
 | --- | --- |
 | `client_id` | Identificador do cliente (chave primária) |
-| `risk_probability` | Probabilidade calibrada de atraso acima de 15 dias, dada por um modelo que não viu o cliente no treino |
+| `risk_probability` | Probabilidade calibrada de atraso acima de 15 dias no período de previsão. Calibrada no ano de treino, quando a taxa de risco era maior; por isso fica acima da taxa real (ver `docs/decisoes.md`, item 23) |
 | `expected_value_at_risk` | `risk_probability × scheduled_window_amount` (valor previsto no corte) |
 | `risk_decile` | Decil de risco pela probabilidade: 1 são os 10% de maior risco |
 
 ### analytics.collection_strategy
 
-Gravada pelo notebook 03.
+Gravada pelo notebook 04.
 
 | Coluna | Descrição |
 | --- | --- |

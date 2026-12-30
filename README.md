@@ -2,31 +2,35 @@
 
 Numa carteira de crédito parcelado ao consumidor, quanto do caixa previsto está em risco, e quem a equipe de cobrança deve procurar primeiro?
 
-O projeto responde a essas duas perguntas com SQL Server, Python e Power BI, usando o histórico de pagamento parcela a parcela da base pública Home Credit. O resultado é uma fila de cobrança com quatro ações (renegociação, contato, lembrete e monitoramento), avaliada contra o que de fato aconteceu com cada cliente.
+O projeto responde a essas duas perguntas com SQL Server, Python e Power BI, usando o histórico de pagamento parcela a parcela da base pública Home Credit. O resultado é uma fila de cobrança com quatro ações (renegociação, contato, lembrete e monitoramento), montada com um modelo treinado só com o ano anterior e avaliada contra o que de fato aconteceu com cada cliente.
 
-**Status:** análise e modelo concluídos; painel do Power BI em construção.
+**Status:** análise, modelo e régua concluídos; painel do Power BI em construção.
 
 ## Principais resultados
 
-- **O problema:** de 156.333 clientes com 41,1 bilhões previstos para vencer no período analisado, 2.621 (1,68%) atrasaram mais de 15 dias. Eles respondem por 745,6 milhões, 1,8% do valor.
-- **O modelo:** os 10% de clientes com maior risco concentram 44,7% dos casos de atraso, contra 38,5% da melhor regra manual (ordenar pelo atraso recente).
-- **A fila de cobrança:** ordenando pelo valor esperado em risco (probabilidade × valor a receber), contatar 10% da carteira alcança 58,9% do dinheiro que de fato ficou em risco. Com 30% da carteira, chega a 82,6%.
-- **De onde vem o ganho:** sem modelo, multiplicar a regra manual pelo valor já alcançaria 53,9% com 10% da carteira. O modelo acrescenta 5,0 pontos, e 8,2 pontos nos 5% do topo da fila, onde a equipe começa.
+- **O problema:** de 156.333 clientes com 41,1 bilhões previstos para vencer no ano analisado, 2.621 (1,68%) atrasaram mais de 15 dias. Eles respondem por 745,6 milhões, 1,8% do valor.
+- **O modelo, testado no ano seguinte ao do treino:** os 10% de clientes com maior risco concentram 45,4% dos casos de atraso, contra 39,8% da melhor regra manual (ordenar pelo atraso recente). O mesmo teste, repetido um ano antes, dá 46,5% contra 41,4%.
+- **A fila de cobrança:** ordenando pelo valor esperado em risco (probabilidade × valor a receber), contatar 10% da carteira alcança 54,7% do dinheiro que de fato ficou em risco. Com 30% da carteira, chega a 81,5%.
+- **De onde vem o ganho:** olhar o valor a receber é o que mais pesa; a regra manual × valor já alcançaria 54,6% com 10% da carteira. O modelo acrescenta no topo da fila (42,4% contra 39,1% com 5% da carteira) e em clientes: para o mesmo valor, alcança 37,7% dos clientes que atrasaram, contra 29,0%.
+- **O que a validação comum esconderia:** sorteando clientes do mesmo ano para treino e teste, o modelo pareceria ganhar 5 pontos de valor em risco sobre a regra × valor. No ano seguinte, esse ganho desaparece. Por isso o projeto testa o modelo no tempo.
 
-![Valor em risco alcançado por cada fila](docs/figures/03_fila_por_valor.png)
+![Valor em risco alcançado por cada fila](docs/figures/04_fila_por_valor.png)
 
 ## Como o problema foi montado
 
-A base não tem datas de calendário: tudo é contado em dias antes de um novo pedido de crédito do cliente (dia 0). Para simular a situação real da cobrança, o projeto "volta no tempo" até uma data de corte:
+A base não tem datas de calendário: tudo é contado em dias antes de um novo pedido de crédito do cliente (dia 0). Para simular a situação real da cobrança, o projeto "volta no tempo" até uma data de corte e monta uma fotografia da carteira naquele dia:
 
-| Período | Dias | Para que serve |
+| Período | Dias (carteira atual) | Para que serve |
 | --- | --- | --- |
 | Histórico | antes de -365 | O que o modelo pode ver: como o cliente pagou até o corte |
 | Previsão | de -365 a -15 | O que o modelo tenta prever: se o cliente vai atrasar mais de 15 dias |
 | Fora da análise | de -15 a 0 | Parcelas recentes demais para observar um atraso de 15 dias |
 
-Três cuidados para o modelo não "ver o futuro":
+A mesma fotografia é montada um e dois anos antes (cortes -730 e -1095), por um procedimento do SQL Server que recebe a data de corte como parâmetro. O modelo é **treinado na carteira de -730** e **testado na de -365**, como seria usado em operação: aprende com um ano cujo resultado já é conhecido e é aplicado no ano seguinte.
 
+Cuidados para o modelo não "ver o futuro":
+
+- treino e teste em anos diferentes: o resultado do treino é conhecido até o dia do corte do teste;
 - uma parcela vencida antes do corte e paga depois dele conta, no histórico, como em aberto no dia do corte;
 - o período de previsão só inclui contratos que já existiam no corte, porque a pergunta é "quem da carteira atual vai atrasar";
 - os dados cadastrais (renda, idade, emprego) são do pedido atual, posteriores ao corte, e por isso ficam fora do modelo;
@@ -36,23 +40,39 @@ Cada escolha está registrada, com as alternativas consideradas, em [`docs/decis
 
 ## Modelo
 
-Foram comparadas uma regra simples, uma regressão logística e um gradient boosting, cada modelo com dois conjuntos de variáveis de comportamento: só o histórico de pagamento, e o histórico mais a carteira no dia do corte (parcelas vencidas e ainda em aberto, contratos ativos, saldo a vencer, tempo desde o último contrato). A base é desbalanceada, então a avaliação olha o topo da lista, não a acurácia. A escolha foi feita por validação cruzada no treino; o teste (30% dos clientes) só mede o resultado.
+Foram comparadas uma regra simples, uma regressão logística e um gradient boosting, cada modelo com dois conjuntos de variáveis de comportamento: só o histórico de pagamento, e o histórico mais a carteira no dia do corte (parcelas vencidas e ainda em aberto, contratos ativos, saldo a vencer, tempo desde o último contrato). A base é desbalanceada, então a avaliação olha o topo da lista, não a acurácia. A escolha foi feita por validação cruzada na carteira de treino; o teste, na carteira do ano seguinte, só mede o resultado.
 
-| Abordagem (teste) | AUC | Precisão média | Casos no top 10% | Valor no top 10% |
+| Abordagem (teste: carteira do ano seguinte) | AUC | Precisão média | Casos no top 10% | Valor no top 10% |
 | --- | --- | --- | --- | --- |
-| Regra simples (% de atraso recente) | 0,714 | 0,062 | 38,5% | 36,9% |
-| Regressão logística (histórico) | 0,737 | 0,093 | 43,3% | 39,9% |
-| Regressão logística (histórico + carteira) | 0,750 | 0,107 | 44,9% | 45,4% |
-| Gradient boosting (histórico) | 0,724 | 0,099 | 43,3% | 41,2% |
-| **Gradient boosting (histórico + carteira, escolhido)** | **0,738** | **0,118** | **44,7%** | **46,2%** |
+| Regra simples (% de atraso recente) | 0,721 | 0,065 | 39,8% | 36,2% |
+| Regressão logística (histórico) | 0,743 | 0,100 | 43,0% | 34,4% |
+| Regressão logística (histórico + carteira) | 0,750 | 0,112 | 43,6% | 36,7% |
+| Gradient boosting (histórico) | 0,739 | 0,108 | 44,5% | 36,7% |
+| **Gradient boosting (histórico + carteira, escolhido)** | **0,746** | **0,135** | **45,4%** | **39,3%** |
 
-As variáveis de carteira melhoraram os dois modelos: na validação cruzada, a precisão média subiu de 0,110 para 0,124 na regressão logística e de 0,109 para 0,134 no gradient boosting, que foi o escolhido. No teste, a regressão logística com as mesmas variáveis ficou muito próxima; a escolha foi mantida porque trocar de modelo depois de ver o teste seria usar o teste para escolher. Os sinais mais fortes são o maior atraso nos 6 meses antes do corte e as parcelas vencidas e ainda em aberto no dia do corte.
+As variáveis de carteira melhoraram os dois modelos: na validação cruzada do treino, a precisão média subiu de 0,132 para 0,150 na regressão logística e de 0,153 para 0,177 no gradient boosting, que foi o escolhido. Os sinais mais fortes são o maior atraso nos 6 meses antes do corte e as parcelas vencidas e ainda em aberto no dia do corte.
 
-As probabilidades foram calibradas (calibração isotônica): no decil de maior risco, a probabilidade média prevista é de 7,9%, contra 7,4% de atraso real.
+**Sensibilidade:** com o critério de atraso acima de 30 dias no lugar de 15, o mesmo modelo alcança 55,9% dos casos no top 10% (AUC de 0,789). A conclusão não depende do limite escolhido.
 
-**Sensibilidade:** com o critério de atraso acima de 30 dias no lugar de 15, o mesmo modelo alcança 53,3% dos casos no top 10% (AUC de 0,792). A conclusão não depende do limite escolhido.
+**Cadastro:** renda, idade e emprego ficaram fora do modelo por serem posteriores ao corte e por não serem um critério justo de cobrança. Na validação cruzada, incluí-los subiria a AUC de 0,769 para 0,777 e os casos no top 10% de 46,6% para 47,0%. O custo da escolha é pequeno.
 
-**Cadastro:** renda, idade e emprego ficaram fora do modelo por serem posteriores ao corte e por não serem um critério justo de cobrança. Na validação cruzada, incluí-los subiria a AUC de 0,766 para 0,773 e os casos no top 10% de 47,4% para 47,7%. O custo da escolha é pequeno.
+## Validação no tempo
+
+Testar no ano seguinte mostrou o que uma validação comum (clientes sorteados do mesmo ano) não mostra:
+
+| Carteira atual | Validação comum | Validação no tempo |
+| --- | --- | --- |
+| Casos de risco no top 10% | 46,9% | 45,4% |
+| Valor em risco no top 10% da fila do modelo × valor | 58,9% | 54,7% |
+| Ganho sobre a regra × valor, top 10% | 5,1 pontos | 0,1 ponto |
+| Ganho sobre a regra × valor, top 5% | 8,2 pontos | 3,3 pontos |
+
+- **Achar os clientes de risco se sustenta no tempo.** O ganho em valor encolhe, e o que resiste está no topo da fila.
+- **Mais histórico não ajudou:** treinar com dois anos dá o mesmo resultado que treinar com um.
+- **A carteira ficou estável, mas o risco caiu.** O índice de estabilidade (PSI) ficou abaixo de 0,06 em todas as variáveis e no score, enquanto a taxa de risco caiu de 4,6% para 2,5% e 1,7% entre os três cortes. O PSI não enxerga mudança no resultado.
+- **As probabilidades sobem de nível no ano seguinte.** Calibradas no ano de treino, preveem 2,1% de risco médio para 1,7% reais (no decil de maior risco, 9,4% contra 7,6%). O valor esperado em risco total bateu com o real (745,5 contra 745,6 milhões) por compensação; no teste de um ano antes, ficou 40% acima.
+
+Em produção, o modelo seria retreinado a cada ano, com a taxa de risco real monitorada junto com o PSI e o nível das probabilidades recalibrado quando ela mudar.
 
 ## Régua de cobrança
 
@@ -61,20 +81,20 @@ Primeiro, a comparação das filas, para separar o efeito de olhar o valor do ef
 | Fila (% do valor em risco alcançado) | 5% da carteira | 10% | 30% |
 | --- | --- | --- | --- |
 | Só valor a receber | 25,5% | 41,1% | 72,1% |
-| Regra × valor | 39,0% | 53,9% | 80,9% |
-| Modelo, só probabilidade | 32,4% | 47,3% | 70,7% |
-| **Modelo × valor (escolhida)** | **47,2%** | **58,9%** | **82,6%** |
+| Regra × valor | 39,1% | 54,6% | 81,0% |
+| Modelo, só probabilidade | 29,6% | 38,6% | 57,1% |
+| **Modelo × valor (escolhida)** | **42,4%** | **54,7%** | **81,5%** |
 
 A régua divide a fila do modelo × valor em quatro ações:
 
 | Ação | Quem recebe | Clientes | Taxa de atraso real | Valor em risco real coberto |
 | --- | --- | --- | --- | --- |
-| Renegociação | Topo da fila (10%) com atraso acima de 30 dias nos 6 meses antes do corte | 547 | 29,4% | 5,9% |
-| Contato | Restante dos 10% do topo | 15.086 | 5,2% | 53,0% |
-| Lembrete | Os 20% seguintes | 31.266 | 1,8% | 23,7% |
-| Monitoramento | Os 70% restantes | 109.434 | 1,0% | 17,4% |
+| Renegociação | Topo da fila (10%) com atraso acima de 30 dias nos 6 meses antes do corte | 582 | 28,2% | 5,9% |
+| Contato | Restante dos 10% do topo | 15.051 | 5,5% | 48,8% |
+| Lembrete | Os 20% seguintes | 31.266 | 1,9% | 26,8% |
+| Monitoramento | Os 70% restantes | 109.434 | 1,0% | 18,5% |
 
-Os cortes de 10% e 30% representam uma equipe que atende pessoalmente 1 em cada 10 clientes e manda mensagens automáticas para mais 2 em cada 10. Na prática, seriam ajustados à capacidade real. O valor esperado em risco estimado pelo modelo (696,9 milhões) ficou 6,5% abaixo do valor que de fato ficou em risco (745,6 milhões); para planejar caixa, deve ser tratado como um piso.
+Os cortes de 10% e 30% representam uma equipe que atende pessoalmente 1 em cada 10 clientes e manda mensagens automáticas para mais 2 em cada 10. Como o ganho do modelo se concentra no topo da fila, quantos clientes cada ação cobre é a decisão que mais pesa no resultado.
 
 ## Limitações
 
@@ -82,7 +102,8 @@ Os cortes de 10% e 30% representam uma equipe que atende pessoalmente 1 em cada 
 - **Cadastro posterior ao corte.** Por isso ele fica fora do modelo e aparece só na análise exploratória e no painel.
 - **Calendário previsto aproximado.** O valor previsto no corte considera parcelas a cada 30 dias, pelas condições de cada contrato. Na conferência, o total previsto ficou 1,1% abaixo do cobrado de fato, e 80 clientes ficaram sem valor previsto.
 - **Parcelas não pagas quase não aparecem na base** (1.152 parcelas, menos de 0,01% do total). Na prática, o alvo mede "pagou com mais de 15 dias de atraso", e não "parou de pagar".
-- **Desempenho moderado** (AUC de 0,74), coerente com um modelo que só conhece o histórico de pagamento na própria empresa, sem dados de bureau de crédito.
+- **Desempenho moderado** (AUC de 0,75), coerente com um modelo que só conhece o histórico de pagamento na própria empresa, sem dados de bureau de crédito.
+- **Cortes da régua hipotéticos.** Sem o custo real de cada ação, os cortes de 10% e 30% representam uma capacidade de equipe suposta.
 
 ## Estrutura
 
@@ -93,11 +114,12 @@ src/
   db.py               conexão com o SQL Server, leitura e gravação de tabelas
   load_raw.py         carga dos CSVs na camada raw
   eda.py              funções da análise exploratória
-  modeling.py         variáveis do modelo e métricas de captura
+  modeling.py         variáveis, modelos, datas de corte, métricas de captura e estabilidade (PSI)
 notebooks/
-  01_exploracao       quem atrasa e o que o histórico diz sobre isso
-  02_modelo           comparação, avaliação, calibração e scores de toda a carteira
-  03_regua_de_cobranca  fila por valor esperado e ação de cada cliente
+  01_exploracao       quem atrasa e o que o histórico diz sobre isso (carteira de treino)
+  02_modelo           escolha no treino, teste no ano seguinte, calibração e scores da carteira atual
+  03_validacao_no_tempo  o teste repetido em outro ano, validação comum x no tempo, estabilidade e calibração
+  04_regua_de_cobranca  fila por valor esperado e ação de cada cliente
 run_pipeline.py       executa o projeto inteiro em ordem: scripts SQL, carga e notebooks
 docs/
   decisoes.md         decisões do projeto, com alternativas e motivos

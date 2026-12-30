@@ -37,7 +37,7 @@ SQL_TRANSFORM = [
     "05_analytics_client_base.sql",
     "06_analytics_installment_status.sql",
 ]
-NOTEBOOKS = ["01_exploracao.ipynb", "02_modelo.ipynb", "03_regua_de_cobranca.ipynb"]
+NOTEBOOKS = ["01_exploracao.ipynb", "02_modelo.ipynb", "03_validacao_no_tempo.ipynb", "04_regua_de_cobranca.ipynb"]
 
 
 def run_sql_file(path: Path) -> None:

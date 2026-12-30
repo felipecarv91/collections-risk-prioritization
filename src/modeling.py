@@ -2,6 +2,12 @@
 
 import numpy as np
 import pandas as pd
+from sklearn.compose import ColumnTransformer
+from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.impute import SimpleImputer
+from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 from db import read_query
 
@@ -51,14 +57,16 @@ PAYMENT_HISTORY_FEATURES = [c for c in BEHAVIOR_FEATURES if c not in PORTFOLIO_F
 # Tipos de renda com poucos clientes viram "Other" (ver docs/decisoes.md, item 17)
 RARE_INCOME_TYPES = ["Unemployed", "Maternity leave", "Student"]
 
+# Datas de corte (ver docs/decisoes.md, item 23). O modelo é treinado com a carteira de um ano
+# e avaliado na carteira do ano seguinte, como seria usado de verdade.
+TRAIN_CUTOFF = -730     # treino: resultado conhecido até o dia -365
+TEST_CUTOFF = -365      # teste e carteira atual: a mesma base de analytics.client_base
+BACKTEST_CUTOFF = -1095  # um ano antes, para repetir o teste no notebook 03
 
-def load_client_base() -> pd.DataFrame:
-    """Lê analytics.client_base, com as colunas decimais convertidas para número.
 
-    O ORDER BY fixa a ordem das linhas: sem ele, o banco pode devolver outra ordem,
-    e a divisão entre treino e teste e os desempates no ranking mudariam.
-    """
-    return read_query("SELECT * FROM analytics.client_base ORDER BY client_id",
+def load_snapshot(cutoff: int) -> pd.DataFrame:
+    """Lê a base por cliente de uma data de corte (analytics.client_snapshot)."""
+    return read_query(f"SELECT * FROM analytics.client_snapshot WHERE cutoff_day = {int(cutoff)} ORDER BY client_id",
                       text_columns=CATEGORICAL_FEATURES)
 
 
@@ -110,3 +118,50 @@ def gains_curve(y, score) -> tuple[np.ndarray, np.ndarray]:
     cum_cases = np.cumsum(y[order]) / y.sum()
     pct_base = np.arange(1, len(y) + 1) / len(y)
     return np.r_[0, pct_base], np.r_[0, cum_cases]
+
+
+def rule_score(X: pd.DataFrame) -> pd.Series:
+    """Regra de referência: % de atraso recente; desempata pelo % de atraso no histórico."""
+    return X["recent_pct_late"].fillna(0) + X["hist_pct_late"] / 1000
+
+
+def make_preprocess(numeric, categorical=()) -> ColumnTransformer:
+    """Preenche vazios com a mediana, padroniza números e transforma categorias em colunas 0/1."""
+    steps = [("num", Pipeline([
+        ("impute", SimpleImputer(strategy="median", add_indicator=True)),
+        ("scale", StandardScaler()),
+    ]), list(numeric))]
+    if categorical:
+        steps.append(("cat", OneHotEncoder(handle_unknown="ignore", sparse_output=False), list(categorical)))
+    return ColumnTransformer(steps)
+
+
+def make_estimators(seed: int) -> dict:
+    """Os dois modelos comparados no projeto, com a mesma configuração nos notebooks 02 e 03."""
+    return {
+        "Regressão logística": LogisticRegression(class_weight="balanced", max_iter=2000),
+        "Gradient boosting": HistGradientBoostingClassifier(
+            class_weight="balanced", learning_rate=0.05, max_iter=300, random_state=seed),
+    }
+
+
+def psi(reference, current, bins: int = 10) -> float:
+    """Índice de estabilidade da população (PSI): quanto a distribuição mudou entre duas bases.
+
+    As faixas são os decis da base de referência, e os vazios formam uma faixa à parte.
+    Leitura usual em crédito: abaixo de 0,10, estável; de 0,10 a 0,25, pede atenção;
+    acima de 0,25, a população mudou o bastante para rever o modelo.
+    """
+    reference = pd.Series(reference, dtype=float).reset_index(drop=True)
+    current = pd.Series(current, dtype=float).reset_index(drop=True)
+    # Variáveis com muitos valores repetidos geram decis iguais: ficam só as faixas distintas
+    inner = np.unique(np.nanquantile(reference, np.linspace(0, 1, bins + 1)[1:-1]))
+    edges = np.r_[-np.inf, inner, np.inf]
+
+    def shares(values: pd.Series) -> np.ndarray:
+        counts = pd.cut(values, edges).value_counts(sort=False).to_numpy()
+        counts = np.r_[counts, values.isna().sum()]
+        return np.clip(counts / len(values), 1e-6, None)  # evita log de zero em faixa vazia
+
+    ref, cur = shares(reference), shares(current)
+    return float(np.sum((cur - ref) * np.log(cur / ref)))
