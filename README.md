@@ -2,9 +2,9 @@
 
 Numa carteira de crédito parcelado ao consumidor, quanto do caixa previsto está em risco, e quem a equipe de cobrança deve procurar primeiro?
 
-O projeto responde a essas duas perguntas com SQL Server, Python e Power BI, usando o histórico de pagamento parcela a parcela da base pública Home Credit. O resultado é uma fila de cobrança com quatro ações (renegociação, contato, lembrete e monitoramento), montada com um modelo treinado só com o ano anterior e avaliada contra o que de fato aconteceu com cada cliente.
+O projeto responde a essas duas perguntas com SQL Server, Python e Power BI, usando o histórico de pagamento parcela a parcela da base pública Home Credit. O resultado é uma régua de cobrança com quatro ações (renegociação, contato, lembrete e monitoramento): cada cliente recebe a ação que mais devolve depois de pagar o custo dela, com probabilidades de um modelo treinado só com o ano anterior, e a régua é avaliada contra o que de fato aconteceu com cada cliente.
 
-**Status:** análise, modelo e régua concluídos; painel do Power BI em construção.
+**Status:** análise, modelo e régua concluídos; testes automáticos e painel do Power BI em construção.
 
 ## Principais resultados
 
@@ -13,6 +13,7 @@ O projeto responde a essas duas perguntas com SQL Server, Python e Power BI, usa
 - **A fila de cobrança:** ordenando pelo valor esperado em risco (probabilidade × valor a receber), contatar 10% da carteira alcança 54,7% do dinheiro que de fato ficou em risco. Com 30% da carteira, chega a 81,5%.
 - **De onde vem o ganho:** olhar o valor a receber é o que mais pesa; a regra manual × valor já alcançaria 54,6% com 10% da carteira. O modelo acrescenta no topo da fila (42,4% contra 39,1% com 5% da carteira) e em clientes: para o mesmo valor, alcança 37,7% dos clientes que atrasaram, contra 29,0%.
 - **O que a validação comum esconderia:** sorteando clientes do mesmo ano para treino e teste, o modelo pareceria ganhar 5 pontos de valor em risco sobre a regra × valor. No ano seguinte, esse ganho desaparece. Por isso o projeto testa o modelo no tempo.
+- **A régua por custo e retorno:** contato pessoal para 10% da carteira custaria três vezes o que evita de atraso. Escolhendo a ação de cada cliente pelo retorno líquido, o esforço pessoal vai para menos de 300 clientes, o lembrete automático cobre 29% da carteira e 72% do valor em risco, e o retorno líquido passa de negativo para positivo. Nessa régua, o modelo rende 14% mais que a regra manual.
 
 ![Valor em risco alcançado por cada fila](docs/figures/04_fila_por_valor.png)
 
@@ -85,16 +86,34 @@ Primeiro, a comparação das filas, para separar o efeito de olhar o valor do ef
 | Modelo, só probabilidade | 29,6% | 38,6% | 57,1% |
 | **Modelo × valor (escolhida)** | **42,4%** | **54,7%** | **81,5%** |
 
-A régua divide a fila do modelo × valor em quatro ações:
+Depois, a ação de cada cliente. Em vez de cortes fixos (contato para 10% da carteira, lembrete para os 20% seguintes), cada cliente recebe a ação de maior retorno líquido:
 
-| Ação | Quem recebe | Clientes | Taxa de atraso real | Valor em risco real coberto |
+> retorno líquido = valor de cada real no prazo × efeito da ação × valor esperado em risco − custo da ação
+
+| Premissa (cenário base) | Valor | Fonte |
+| --- | --- | --- |
+| Lembrete | R$ 0,42 por cliente no ano; 5% menos atrasos | Preço da Meta para mensagem de utilidade no WhatsApp; estudos de campo com lembretes de pagamento (Cadena e Schoar; Karlan, Morten e Zinman) |
+| Contato | R$ 28,57 por cliente (2 ligações); 15% menos atrasos | Custo de uma posição de atendimento de cobrança (cerca de R$ 9.000 por mês) |
+| Renegociação | R$ 42,86 por cliente e 10% de desconto; 30% menos atrasos | Mesma base; planos de pagamento para devedores em atraso (J-PAL) |
+| Valor de cada real que deixa de atrasar | 10% | Parâmetro de negócio |
+
+Os valores da base estão numa moeda não informada, então os custos são convertidos pela parcela média: a dos contratos ativos no corte equivale à de empréstimo pessoal no Brasil (R$ 419,41, Serasa Experian). Medido com o que de fato aconteceu, em milhões na moeda da base:
+
+| Forma de cobrar | Contato e renegociação | Lembrete | Custo | Retorno líquido |
 | --- | --- | --- | --- | --- |
-| Renegociação | Topo da fila (10%) com atraso acima de 30 dias nos 6 meses antes do corte | 582 | 28,2% | 5,9% |
-| Contato | Restante dos 10% do topo | 15.051 | 5,5% | 48,8% |
-| Lembrete | Os 20% seguintes | 31.266 | 1,9% | 26,8% |
-| Monitoramento | Os 70% restantes | 109.434 | 1,0% | 18,5% |
+| Lembrete para todos | 0% | 100% | 3,2 | 0,5 |
+| Cortes fixos (referência) | 10% | 20% | 23,1 | -15,4 |
+| Custo e retorno, regra × valor | 0,1% | 36,5% | 1,5 | 2,3 |
+| **Custo e retorno, modelo × valor** | **0,2%** | **29,0%** | **1,4** | **2,6** |
 
-Os cortes de 10% e 30% representam uma equipe que atende pessoalmente 1 em cada 10 clientes e manda mensagens automáticas para mais 2 em cada 10. Como o ganho do modelo se concentra no topo da fila, quantos clientes cada ação cobre é a decisão que mais pesa no resultado.
+| Ação (régua final) | Clientes | Taxa de atraso real | Valor em risco real coberto |
+| --- | --- | --- | --- |
+| Renegociação | 134 | 42,5% | 4,2% |
+| Contato | 145 | 28,3% | 4,4% |
+| Lembrete | 45.332 | 3,2% | 72,3% |
+| Monitoramento | 110.722 | 1,0% | 19,2% |
+
+Os efeitos das ações não puderam ser medidos nesta base, então a régua foi testada em três cenários e com cada premissa pela metade e em dobro. O contato pessoal nunca passa de 0,8% da carteira, e a régua por retorno fica acima dos cortes fixos em todos os cenários. O que mais muda o resultado é o valor de cada real no prazo e o efeito e o custo do lembrete, que decidem se ele vai para 12% ou para 50% da carteira.
 
 ## Limitações
 
@@ -103,7 +122,7 @@ Os cortes de 10% e 30% representam uma equipe que atende pessoalmente 1 em cada 
 - **Calendário previsto aproximado.** O valor previsto no corte considera parcelas a cada 30 dias, pelas condições de cada contrato. Na conferência, o total previsto ficou 1,1% abaixo do cobrado de fato, e 80 clientes ficaram sem valor previsto.
 - **Parcelas não pagas quase não aparecem na base** (1.152 parcelas, menos de 0,01% do total). Na prática, o alvo mede "pagou com mais de 15 dias de atraso", e não "parou de pagar".
 - **Desempenho moderado** (AUC de 0,75), coerente com um modelo que só conhece o histórico de pagamento na própria empresa, sem dados de bureau de crédito.
-- **Cortes da régua hipotéticos.** Sem o custo real de cada ação, os cortes de 10% e 30% representam uma capacidade de equipe suposta.
+- **Efeito das ações estimado por premissa.** A base não tem nenhum teste de cobrança; os efeitos vêm de estudos de outros países e passam por análise de sensibilidade. Um teste A/B mediria o efeito de verdade.
 
 ## Estrutura
 
@@ -119,7 +138,7 @@ notebooks/
   01_exploracao       quem atrasa e o que o histórico diz sobre isso (carteira de treino)
   02_modelo           escolha no treino, teste no ano seguinte, calibração e scores da carteira atual
   03_validacao_no_tempo  o teste repetido em outro ano, validação comum x no tempo, estabilidade e calibração
-  04_regua_de_cobranca  fila por valor esperado e ação de cada cliente
+  04_regua_de_cobranca  fila por valor esperado e ação de cada cliente por custo e retorno
 run_pipeline.py       executa o projeto inteiro em ordem: scripts SQL, carga e notebooks
 docs/
   decisoes.md         decisões do projeto, com alternativas e motivos

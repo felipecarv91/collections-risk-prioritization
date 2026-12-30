@@ -132,7 +132,9 @@ A análise exploratória usa só a carteira de treino (corte -730; ver item 23),
 
 **Fila ordenada pelo valor esperado em risco** (probabilidade × valor a receber), e não só pela probabilidade, porque a pergunta do projeto é sobre caixa. O notebook 04 compara as duas filas.
 
-**Quatro ações:** renegociação (10% do topo da fila com atraso acima de 30 dias nos 6 meses antes do corte), contato (restante dos 10% do topo), lembrete (os 20% seguintes) e monitoramento (os 70% restantes). Os cortes de 10% e 30% representam a capacidade de uma equipe que atende pessoalmente 1 em cada 10 clientes e envia mensagens automáticas para mais 2 em cada 10; na prática, seriam ajustados à capacidade real. O resultado fica em `analytics.collection_strategy`.
+**Quatro ações:** renegociação (10% do topo da fila com atraso acima de 30 dias nos 6 meses antes do corte), contato (restante dos 10% do topo), lembrete (os 20% seguintes) e monitoramento (os 70% restantes). Os cortes de 10% e 30% representam a capacidade de uma equipe que atende pessoalmente 1 em cada 10 clientes e envia mensagens automáticas para mais 2 em cada 10; na prática, seriam ajustados à capacidade real.
+
+**Substituído no item 24:** os cortes fixos deram lugar à escolha da ação de cada cliente por custo e retorno. A régua de cortes fixos continua no notebook 04 como referência.
 
 ## 21. Limitação: valor a receber medido pelo que foi cobrado de fato
 
@@ -175,3 +177,33 @@ Parte dos clientes aparece em mais de uma carteira, em momentos diferentes (43% 
 - **As probabilidades sobem de nível no ano seguinte:** a calibração aprende a taxa do ano de treino. No teste, o modelo prevê 2,1% de risco médio para 1,7% reais. O valor esperado em risco total bateu com o real por compensação; no teste de um ano antes, ficou 40% acima.
 
 **Consequência para a operação:** retreinar o modelo a cada ano com a carteira mais recente, monitorar a taxa de risco real junto com o PSI, recalibrar o nível das probabilidades quando a taxa mudar e tratar o valor esperado em risco como ordem de grandeza para o caixa.
+
+## 24. Régua por custo e retorno
+
+**Problema:** os cortes fixos da régua (contato para 10% da carteira, lembrete para os 20% seguintes) representavam uma equipe hipotética e não consideravam quanto cada ação custa nem quanto ela devolve.
+
+**Regra:** cada cliente recebe a ação de maior retorno líquido esperado, ou nenhuma, se nenhuma se paga:
+
+retorno líquido = valor de cada real no prazo × efeito da ação × valor esperado em risco do cliente − custo da ação
+
+Renegociação continua só para quem teve atraso acima de 30 dias nos 6 meses antes do corte, e o desconto concedido sai do retorno dela. A posição na fila continua pelo valor esperado em risco.
+
+**Premissas do cenário base:**
+- **Lembrete:** 12 mensagens de utilidade no WhatsApp no ano, a R$ 0,035 cada (tabela da Meta para o Brasil, out/2026); 5% menos atrasos entre os clientes que atrasariam. Estudos de campo com lembretes de pagamento vão de nenhum efeito médio (Karlan, Morten e Zinman, Filipinas) a 7% a 9% mais pagamentos em dia (Cadena e Schoar, Uganda).
+- **Contato:** 2 ligações efetivas, cada uma a R$ 14,29 (posição de atendimento de cobrança a cerca de R$ 9.000 por mês, segundo relatório da Belvo, e 630 contatos efetivos por mês); 15% menos atrasos. Nos estudos, o lembrete só funcionou quando era pessoal, com o nome do atendente.
+- **Renegociação:** 3 contatos e 10% de desconto sobre o valor renegociado; 30% menos atrasos. Planos de pagamento aumentaram o pagamento de devedores em atraso num estudo da J-PAL.
+- **Valor de cada real que deixa de atrasar:** 10%. Representa o custo de carregar o atraso, de cobrar depois e de perder parte do valor. É um parâmetro de negócio, definido pela empresa.
+
+**Moeda:** os valores da base estão numa moeda não informada. Os custos em reais são convertidos pela parcela média: a parcela média dos contratos ativos no corte (20.684 na moeda da base) equivale à parcela média de empréstimo pessoal no Brasil (R$ 419,41, Serasa Experian, maio de 2024).
+
+**Alternativa considerada:** manter os cortes fixos e só citar os custos. Descartada porque, com os custos de referência, o contato para 10% da carteira custa três vezes o que evita de atraso.
+
+**Resultado, medido com o que de fato aconteceu (notebook 04):**
+- **Cortes fixos:** retorno líquido de -15,4 milhões no cenário base (custo de 23,1 milhões para evitar atrasos que valem 7,6 milhões).
+- **Custo e retorno com o modelo:** 2,6 milhões. Renegociação para 134 clientes (42,5% de atraso real), contato para 145 (28,3%), lembrete para 45.332 (29% da carteira e 72,3% do valor em risco) e monitoramento para o restante.
+- **Custo e retorno com a regra simples × valor:** 2,3 milhões. O modelo rende 14% mais, e fica à frente nos três cenários.
+- **Lembrete para todos:** 0,5 milhão.
+
+**Sensibilidade:** três cenários (conservador, base e otimista) e cada premissa pela metade e em dobro. O contato pessoal nunca passa de 0,8% da carteira, e a régua por retorno supera os cortes fixos em todos os cenários. O que mais pesa é o valor de cada real no prazo e o efeito e o custo do lembrete.
+
+**Limitação:** os efeitos são premissas de estudos de outros países, não medidas nesta carteira. A forma correta de medi-los é um teste A/B da régua, planejado para a etapa final do projeto.

@@ -146,7 +146,8 @@ Gravada pelo notebook 04.
 | --- | --- |
 | `client_id` | Identificador do cliente (chave primária) |
 | `priority_rank` | Posição na fila de cobrança, ordenada pelo valor esperado em risco (1 = primeiro) |
-| `collection_action` | Renegociação, Contato, Lembrete ou Monitoramento (ver `docs/decisoes.md`, item 20) |
+| `collection_action` | Renegociação, Contato, Lembrete ou Monitoramento: a ação de maior retorno líquido esperado para o cliente (ver `docs/decisoes.md`, item 24) |
+| `expected_net_return` | Retorno líquido esperado da ação, na moeda da base: valor de cada real no prazo × efeito da ação × valor esperado em risco − custo da ação. Zero no monitoramento |
 | `action_order` | Ordem da ação, de 1 (Renegociação) a 4 (Monitoramento), para o Power BI ordenar |
 
 ### analytics.installment_status (view)
