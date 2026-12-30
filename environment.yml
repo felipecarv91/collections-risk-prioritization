@@ -12,3 +12,4 @@ dependencies:
   - sqlalchemy=2.0
   - ipykernel=6.29
   - jupyterlab=4.2
+  - pytest=8.3

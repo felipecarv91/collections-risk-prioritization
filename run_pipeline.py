@@ -1,4 +1,4 @@
-"""Executa o projeto inteiro, em ordem: banco, carga, transformações e notebooks.
+"""Executa o projeto inteiro, em ordem: banco, carga, transformações, checagens, testes e notebooks.
 
 Uso, a partir da pasta do projeto, com o ambiente ativado (conda activate collections-risk):
 
@@ -7,6 +7,9 @@ Uso, a partir da pasta do projeto, com o ambiente ativado (conda activate collec
 
 Os scripts SQL são executados pelo próprio Python (pyodbc), sem depender do SSMS ou do sqlcmd.
 Cada script termina com uma consulta de conferência, cujo resultado é impresso no terminal.
+
+O projeto para no primeiro problema: se uma checagem de qualidade do SQL (scripts 07 e 08) ou um teste
+automático (pasta tests/) falhar, nada do que vem depois é executado.
 """
 
 import argparse
@@ -37,6 +40,8 @@ SQL_TRANSFORM = [
     "05_analytics_client_base.sql",
     "06_analytics_installment_status.sql",
 ]
+SQL_CHECKS_BEFORE = ["07_quality_checks.sql"]  # dados consistentes antes de treinar o modelo
+SQL_CHECKS_AFTER = ["08_output_checks.sql"]    # tabelas do Power BI consistentes no fim
 NOTEBOOKS = ["01_exploracao.ipynb", "02_modelo.ipynb", "03_validacao_no_tempo.ipynb", "04_regua_de_cobranca.ipynb"]
 
 
@@ -68,6 +73,11 @@ def run_notebook(path: Path) -> None:
     nbformat.write(notebook, path)
 
 
+def run_tests(path: Path) -> None:
+    """Roda os testes automáticos das funções de src/ e para o projeto se algum falhar."""
+    subprocess.run([sys.executable, "-m", "pytest", "-q", str(path)], check=True, cwd=ROOT)
+
+
 def step(label: str, func, path: Path) -> None:
     start = time.time()
     print(f"\n>> {label}: {path.name}")
@@ -89,10 +99,13 @@ def main() -> None:
         subprocess.run([sys.executable, str(ROOT / "src" / "load_raw.py")], check=True)
         print(f"   concluído em {time.time() - start:.0f}s")
 
-    for name in SQL_TRANSFORM:
+    for name in SQL_TRANSFORM + SQL_CHECKS_BEFORE:
         step("SQL", run_sql_file, ROOT / "sql" / name)
+    step("Testes", run_tests, ROOT / "tests")
     for name in NOTEBOOKS:
         step("Notebook", run_notebook, ROOT / "notebooks" / name)
+    for name in SQL_CHECKS_AFTER:
+        step("SQL", run_sql_file, ROOT / "sql" / name)
 
     print("\nProjeto executado do início ao fim.")
 

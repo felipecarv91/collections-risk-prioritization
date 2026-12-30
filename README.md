@@ -4,7 +4,7 @@ Numa carteira de crédito parcelado ao consumidor, quanto do caixa previsto est�
 
 O projeto responde a essas duas perguntas com SQL Server, Python e Power BI, usando o histórico de pagamento parcela a parcela da base pública Home Credit. O resultado é uma régua de cobrança com quatro ações (renegociação, contato, lembrete e monitoramento): cada cliente recebe a ação que mais devolve depois de pagar o custo dela, com probabilidades de um modelo treinado só com o ano anterior, e a régua é avaliada contra o que de fato aconteceu com cada cliente.
 
-**Status:** análise, modelo e régua concluídos; testes automáticos e painel do Power BI em construção.
+**Status:** análise, modelo, régua e testes concluídos; painel do Power BI em construção.
 
 ## Principais resultados
 
@@ -115,6 +115,14 @@ Os valores da base estão numa moeda não informada, então os custos são conve
 
 Os efeitos das ações não puderam ser medidos nesta base, então a régua foi testada em três cenários e com cada premissa pela metade e em dobro. O contato pessoal nunca passa de 0,8% da carteira, e a régua por retorno fica acima dos cortes fixos em todos os cenários. O que mais muda o resultado é o valor de cada real no prazo e o efeito e o custo do lembrete, que decidem se ele vai para 12% ou para 50% da carteira.
 
+## Qualidade e testes
+
+O `run_pipeline.py` para no primeiro problema, antes de qualquer resultado ser gravado com dados errados:
+
+- **Checagens no SQL antes do modelo** (`sql/07_quality_checks.sql`): cada parcela da camada raw vira exatamente uma linha na staging, nenhuma parcela fica sem contrato, as três datas de corte existem, os alvos e percentuais estão nos intervalos certos, não há valores negativos e a `client_base` bate com o corte -365. Números conhecidos da base (parcelas sem pagamento, clientes sem valor previsto) aparecem como alerta a cada execução.
+- **Testes automáticos** (`tests/`, 27 testes com pytest): preparação das variáveis, métricas de captura, curva de ganho, PSI e a regra de decisão da régua, com casos de borda (empates, valores vazios, cliente sem direito a renegociação).
+- **Checagens das tabelas do Power BI** (`sql/08_output_checks.sql`): todo cliente tem score e ação, probabilidades e decis nos intervalos certos, valor esperado em risco igual a probabilidade × valor, fila sem posições repetidas e renegociação só para quem tem direito.
+
 ## Limitações
 
 - **Todo cliente fez um novo pedido no dia 0.** Quem volta a pedir crédito tende a estar em dia, o que provavelmente reduz a taxa de atraso observada.
@@ -127,19 +135,21 @@ Os efeitos das ações não puderam ser medidos nesta base, então a régua foi 
 ## Estrutura
 
 ```
-sql/                  banco collections_risk, em três camadas (raw, staging, analytics)
+sql/                  banco collections_risk, em três camadas (raw, staging, analytics), e checagens de qualidade (07 e 08)
   exploration/        consultas que embasaram as regras, com os resultados comentados
 src/
   db.py               conexão com o SQL Server, leitura e gravação de tabelas
   load_raw.py         carga dos CSVs na camada raw
   eda.py              funções da análise exploratória
   modeling.py         variáveis, modelos, datas de corte, métricas de captura e estabilidade (PSI)
+  strategy.py         régua por custo e retorno: custos, efeitos e a ação de cada cliente
+tests/                testes automáticos das funções de src/ (pytest)
 notebooks/
   01_exploracao       quem atrasa e o que o histórico diz sobre isso (carteira de treino)
   02_modelo           escolha no treino, teste no ano seguinte, calibração e scores da carteira atual
   03_validacao_no_tempo  o teste repetido em outro ano, validação comum x no tempo, estabilidade e calibração
   04_regua_de_cobranca  fila por valor esperado e ação de cada cliente por custo e retorno
-run_pipeline.py       executa o projeto inteiro em ordem: scripts SQL, carga e notebooks
+run_pipeline.py       executa o projeto inteiro em ordem: SQL, checagens, testes e notebooks
 docs/
   decisoes.md         decisões do projeto, com alternativas e motivos
   dicionario_de_dados.md  tabelas e colunas, da base original às tabelas do Power BI
@@ -155,13 +165,13 @@ docs/
    conda env create -f environment.yml
    conda activate collections-risk
    ```
-3. Rode o projeto inteiro com um comando: cria o banco, carrega os CSVs (cerca de 15 minutos), roda os scripts SQL de 03 a 06, que terminam com consultas de conferência impressas no terminal, e executa os notebooks em ordem:
+3. Rode o projeto inteiro com um comando: cria o banco, carrega os CSVs (cerca de 15 minutos), roda os scripts SQL de 03 a 06, que terminam com consultas de conferência impressas no terminal, as checagens de qualidade e os testes, e executa os notebooks em ordem:
    ```bash
    python run_pipeline.py
    ```
    Depois da primeira carga, `python run_pipeline.py --skip-load` refaz só as transformações e os notebooks (cerca de 4 minutos).
 
-Para rodar etapa por etapa, os scripts SQL também podem ser executados no SSMS ou com `sqlcmd -S localhost -E -C -i <arquivo>`, a carga com `python src/load_raw.py` e os notebooks no `jupyter lab`.
+Para rodar etapa por etapa, os scripts SQL também podem ser executados no SSMS ou com `sqlcmd -S localhost -E -C -i <arquivo>`, a carga com `python src/load_raw.py`, os testes com `python -m pytest tests` e os notebooks no `jupyter lab`.
 
 ## Dados
 

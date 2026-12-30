@@ -207,3 +207,19 @@ Renegociação continua só para quem teve atraso acima de 30 dias nos 6 meses a
 **Sensibilidade:** três cenários (conservador, base e otimista) e cada premissa pela metade e em dobro. O contato pessoal nunca passa de 0,8% da carteira, e a régua por retorno supera os cortes fixos em todos os cenários. O que mais pesa é o valor de cada real no prazo e o efeito e o custo do lembrete.
 
 **Limitação:** os efeitos são premissas de estudos de outros países, não medidas nesta carteira. A forma correta de medi-los é um teste A/B da régua, planejado para a etapa final do projeto.
+
+## 25. Checagens de qualidade e testes automáticos no pipeline
+
+**Problema:** as conferências do SQL só imprimiam números, e uma mudança num script podia quebrar uma regra sem ninguém perceber até o resultado final. A lógica da régua ficava dentro do notebook, sem teste.
+
+**Regra:** o `run_pipeline.py` passou a parar no primeiro problema, em três pontos:
+- **Antes do modelo**, `sql/07_quality_checks.sql` confere regras que precisam valer sempre (tipo "bloqueia"): cada parcela da raw vira exatamente uma linha na staging, nenhuma parcela sem contrato, nenhum código 365243 sobrando, as três datas de corte presentes, alvos em 0 e 1 (e o de 30 dias nunca sem o de 15), percentuais entre 0 e 1, nenhum valor negativo e a `client_base` igual ao corte -365. Números conhecidos da base, como as 1.152 parcelas sem pagamento e os 80 clientes sem valor previsto, aparecem como "alerta", sem parar o projeto.
+- **Antes dos notebooks**, os testes automáticos de `tests/` (pytest) conferem as funções de `src/`: preparação das variáveis, métricas de captura, curva de ganho, PSI e a regra de decisão da régua.
+- **No fim**, `sql/08_output_checks.sql` confere as tabelas do Power BI: um score e uma ação para cada cliente, probabilidades e decis nos intervalos certos, valor esperado em risco igual a probabilidade × valor previsto, posições da fila sem repetição, renegociação só para quem tem direito e monitoramento sem retorno esperado.
+
+**Lógica da régua fora do notebook:** custos, efeitos, ponto de equilíbrio e a escolha da ação de cada cliente foram para `src/strategy.py`, onde são testados. O notebook 04 só chama as funções.
+
+**Alternativa considerada:** uma ferramenta própria de qualidade de dados (como Great Expectations ou dbt tests). Descartada por acrescentar uma dependência e uma camada de configuração que o tamanho do projeto não justifica; as regras ficam em SQL, no mesmo banco, e são lidas por qualquer pessoa.
+
+**Resultado:** na execução com os dados reais, as 11 regras do script 07, as 9 do script 08 e os 27 testes passaram, e os números do projeto ficaram iguais aos da execução anterior.
+
