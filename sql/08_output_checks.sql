@@ -1,4 +1,4 @@
--- Checagens das tabelas gravadas pelos notebooks e usadas no Power BI.
+-- Checagens das tabelas gravadas pelos notebooks e das views do Power BI (script 09).
 -- Rodam no fim do run_pipeline.py: se alguma regra "bloqueia" falhar, o script para com erro
 -- (ver docs/decisoes.md, item 25).
 
@@ -67,7 +67,25 @@ FROM analytics.collection_strategy
 WHERE expected_net_return < 0
    OR (collection_action = N'Monitoramento' AND expected_net_return <> 0);
 
--- 3. Resumo da régua, acompanhado a cada execução
+-- 3. Views do Power BI (script 09)
+INSERT INTO @checks
+SELECT N'bloqueia', N'pbi_cliente com número de clientes diferente da carteira',
+       ABS(@clientes - (SELECT COUNT(*) FROM analytics.pbi_cliente));
+
+INSERT INTO @checks
+SELECT N'bloqueia', N'parcela do carnê fora das 24 colunas ou sem linha de contrato', COUNT(*)
+FROM analytics.pbi_parcela
+WHERE carne_col NOT BETWEEN 0 AND 23
+   OR carne_row IS NULL
+   OR (period = N'Antes do corte' AND carne_col > 11)
+   OR (period = N'Depois do corte' AND carne_col < 12);
+
+INSERT INTO @checks
+SELECT N'alerta', N'parcelas que dividem a coluna do carnê com outra do mesmo contrato',
+       COUNT(*) - COUNT(DISTINCT CONCAT(contract_id, N'-', carne_col))
+FROM analytics.pbi_parcela;
+
+-- 4. Resumo da régua, acompanhado a cada execução
 INSERT INTO @checks
 SELECT N'alerta', N'clientes em ' + collection_action, COUNT(*)
 FROM analytics.collection_strategy

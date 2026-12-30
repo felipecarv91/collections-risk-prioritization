@@ -3,7 +3,7 @@
 Uso, a partir da pasta do projeto, com o ambiente ativado (conda activate collections-risk):
 
     python run_pipeline.py              # tudo, inclusive a carga dos CSVs (cerca de 15 minutos a mais)
-    python run_pipeline.py --skip-load  # parte da camada raw já carregada: scripts 03 a 06 e notebooks
+    python run_pipeline.py --skip-load  # parte da camada raw já carregada: scripts 03 a 09 e notebooks
 
 Os scripts SQL são executados pelo próprio Python (pyodbc), sem depender do SSMS ou do sqlcmd.
 Cada script termina com uma consulta de conferência, cujo resultado é impresso no terminal.
@@ -41,7 +41,8 @@ SQL_TRANSFORM = [
     "06_analytics_installment_status.sql",
 ]
 SQL_CHECKS_BEFORE = ["07_quality_checks.sql"]  # dados consistentes antes de treinar o modelo
-SQL_CHECKS_AFTER = ["08_output_checks.sql"]    # tabelas do Power BI consistentes no fim
+SQL_POWERBI = ["09_powerbi_views.sql"]          # views que o Power BI lê (dependem dos notebooks)
+SQL_CHECKS_AFTER = ["08_output_checks.sql"]    # tabelas e views do Power BI consistentes no fim
 NOTEBOOKS = ["01_exploracao.ipynb", "02_modelo.ipynb", "03_validacao_no_tempo.ipynb", "04_regua_de_cobranca.ipynb"]
 
 
@@ -104,7 +105,7 @@ def main() -> None:
     step("Testes", run_tests, ROOT / "tests")
     for name in NOTEBOOKS:
         step("Notebook", run_notebook, ROOT / "notebooks" / name)
-    for name in SQL_CHECKS_AFTER:
+    for name in SQL_POWERBI + SQL_CHECKS_AFTER:
         step("SQL", run_sql_file, ROOT / "sql" / name)
 
     print("\nProjeto executado do início ao fim.")

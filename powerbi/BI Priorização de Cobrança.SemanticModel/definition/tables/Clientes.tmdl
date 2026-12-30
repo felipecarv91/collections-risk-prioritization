@@ -1,0 +1,292 @@
+/// Um cliente por linha: a carteira atual (corte -365), com score do modelo, ação da régua e resultado real do ano seguinte.
+table Clientes
+	lineageTag: b0243ac4-8c97-5f27-a678-0f09e7b82064
+
+	column Cliente
+		dataType: int64
+		formatString: 0
+		lineageTag: 4b342e74-7a6b-5256-b01d-8939fd325e7d
+		summarizeBy: none
+		sourceColumn: Cliente
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Posição na Fila'
+		dataType: int64
+		formatString: #,0
+		lineageTag: 63fe447f-6ceb-55f3-8ab3-73e42dde14a5
+		summarizeBy: none
+		sourceColumn: Posição na Fila
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Ação'
+		dataType: string
+		lineageTag: d5e27e2c-8e18-5641-a4d2-937d15e34906
+		summarizeBy: none
+		sourceColumn: Ação
+		sortByColumn: 'Ordem da Ação'
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Ordem da Ação'
+		dataType: int64
+		formatString: 0
+		isHidden
+		lineageTag: b5cf1ea0-c051-5b7d-af67-c69864141105
+		summarizeBy: none
+		sourceColumn: Ordem da Ação
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Retorno Esperado'
+		dataType: double
+		formatString: #,0
+		lineageTag: fe2cbc2a-799c-58d4-a1ae-919440389ee0
+		summarizeBy: none
+		sourceColumn: Retorno Esperado
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Pode Renegociar'
+		dataType: int64
+		formatString: 0
+		isHidden
+		lineageTag: e8cc8422-dfc5-54ee-add5-15bec043b22f
+		summarizeBy: none
+		sourceColumn: Pode Renegociar
+
+		annotation SummarizationSetBy = Automatic
+
+	column Probabilidade
+		dataType: double
+		formatString: 0.0%
+		lineageTag: e8f29a3a-2375-5bfb-97df-8cbd1296c8c5
+		summarizeBy: none
+		sourceColumn: Probabilidade
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Decil de Risco'
+		dataType: int64
+		formatString: 0
+		lineageTag: 446ef5ce-644b-5cef-b8eb-43f57c7ff7f4
+		summarizeBy: none
+		sourceColumn: Decil de Risco
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Valor Esperado em Risco'
+		dataType: double
+		formatString: #,0
+		lineageTag: 534a4ba5-3495-5512-bf52-b3ddc550891f
+		summarizeBy: none
+		sourceColumn: Valor Esperado em Risco
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Decil da Regra'
+		dataType: int64
+		formatString: 0
+		lineageTag: 0c52cb19-10f0-5d7c-878f-c2d1c4c73676
+		summarizeBy: none
+		sourceColumn: Decil da Regra
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Valor Previsto'
+		dataType: double
+		formatString: #,0
+		lineageTag: 8a98edfd-58be-5e7b-be74-fdd88d1b8603
+		summarizeBy: none
+		sourceColumn: Valor Previsto
+
+		annotation SummarizationSetBy = Automatic
+
+	column Atrasou
+		dataType: int64
+		formatString: 0
+		isHidden
+		lineageTag: 11fa38ca-da4c-5c94-8107-686e58fdde09
+		summarizeBy: none
+		sourceColumn: Atrasou
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Valor em Risco Real'
+		dataType: double
+		formatString: #,0
+		lineageTag: c21ea14b-9fce-549f-a1cc-bcd1bc2c5ccf
+		summarizeBy: none
+		sourceColumn: Valor em Risco Real
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Contratos no Histórico'
+		dataType: int64
+		formatString: 0
+		lineageTag: ed44983a-1dfc-575a-8d3c-63714b799643
+		summarizeBy: none
+		sourceColumn: Contratos no Histórico
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Parcelas no Histórico'
+		dataType: int64
+		formatString: #,0
+		lineageTag: 5c72f5c1-9fb4-5855-8ecb-a191a079b4f4
+		summarizeBy: none
+		sourceColumn: Parcelas no Histórico
+
+		annotation SummarizationSetBy = Automatic
+
+	column '% Parcelas Atrasadas'
+		dataType: double
+		formatString: 0%
+		lineageTag: 31d3457b-c166-57ee-93bd-e4ea819dcd9d
+		summarizeBy: none
+		sourceColumn: % Parcelas Atrasadas
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Maior Atraso'
+		dataType: int64
+		formatString: #,0
+		lineageTag: 9a60278a-32bd-53ee-aa42-347c27eeca0e
+		summarizeBy: none
+		sourceColumn: Maior Atraso
+
+		annotation SummarizationSetBy = Automatic
+
+	column '% Atraso Recente'
+		dataType: double
+		formatString: 0%
+		lineageTag: 0b3f44eb-a130-5f6c-a860-736bdca8ae9f
+		summarizeBy: none
+		sourceColumn: % Atraso Recente
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Maior Atraso Recente'
+		dataType: int64
+		formatString: #,0
+		lineageTag: d1c40eb0-c811-580e-90da-9e7c0b5ef0ce
+		summarizeBy: none
+		sourceColumn: Maior Atraso Recente
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Parcelas em Aberto no Corte'
+		dataType: int64
+		formatString: 0
+		lineageTag: 3d5da38a-d60e-5692-ba2c-c837ae174031
+		summarizeBy: none
+		sourceColumn: Parcelas em Aberto no Corte
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Valor em Aberto no Corte'
+		dataType: double
+		formatString: #,0
+		lineageTag: 84656e66-c804-5d3b-8c14-b68bc957c20f
+		summarizeBy: none
+		sourceColumn: Valor em Aberto no Corte
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Contratos Ativos'
+		dataType: int64
+		formatString: 0
+		lineageTag: 8622100d-2ae0-5917-8485-78a80bee221c
+		summarizeBy: none
+		sourceColumn: Contratos Ativos
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Dias desde o Último Contrato'
+		dataType: int64
+		formatString: #,0
+		lineageTag: dfb14913-8979-5f60-ab39-1814f7111cf7
+		summarizeBy: none
+		sourceColumn: Dias desde o Último Contrato
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Faixa de Atraso Recente'
+		dataType: string
+		lineageTag: 61ea5321-0753-5993-9ac2-07a0b38f9e55
+		summarizeBy: none
+		sourceColumn: Faixa de Atraso Recente
+		sortByColumn: 'Ordem Faixa Recente'
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Ordem Faixa Recente'
+		dataType: int64
+		formatString: 0
+		isHidden
+		lineageTag: 0bd2d79a-47cf-5b84-a8d9-f5571e5ff710
+		summarizeBy: none
+		sourceColumn: Ordem Faixa Recente
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Tem Cadastro'
+		dataType: int64
+		formatString: 0
+		isHidden
+		lineageTag: 9e4a6677-867c-5a6a-b345-abcae61c2610
+		summarizeBy: none
+		sourceColumn: Tem Cadastro
+
+		annotation SummarizationSetBy = Automatic
+
+	column Idade
+		dataType: int64
+		formatString: 0
+		lineageTag: 4b456b3d-e822-5e36-996b-5156f6d96e74
+		summarizeBy: none
+		sourceColumn: Idade
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Tipo de Renda'
+		dataType: string
+		lineageTag: 741ef1a8-e8ab-5c5d-87d8-cafb5efbb481
+		summarizeBy: none
+		sourceColumn: Tipo de Renda
+
+		annotation SummarizationSetBy = Automatic
+
+	column Resultado
+		dataType: string
+		lineageTag: 71b05e8b-6c66-5eb9-82f4-27eba9cc6c92
+		summarizeBy: none
+		sourceColumn: Resultado
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Decil (rótulo)'
+		dataType: string
+		lineageTag: 053c9a5d-9428-5040-adca-dc54ae5a48d4
+		summarizeBy: none
+		sourceColumn: Decil (rótulo)
+		sortByColumn: 'Decil de Risco'
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Clientes = m
+		mode: import
+		source =
+				let
+				    Fonte = Sql.Database("localhost", "collections_risk"),
+				    Dados = Fonte{[Schema = "analytics", Item = "pbi_cliente"]}[Data],
+				    Colunas = Table.SelectColumns(Dados, {"client_id", "priority_rank", "collection_action", "action_order", "expected_net_return", "eligible_renegotiation", "risk_probability", "risk_decile", "expected_value_at_risk", "rule_decile", "scheduled_window_amount", "target_late_15", "actual_value_at_risk", "hist_contracts", "hist_installments", "hist_pct_late", "hist_max_days_late", "recent_pct_late", "recent_max_days_late", "open_overdue_installments", "open_overdue_amount", "active_contracts_at_cutoff", "days_since_last_contract", "recent_late_band", "recent_late_band_order", "has_profile", "age_years", "income_type"}),
+				    Nomes = Table.RenameColumns(Colunas, {{"client_id", "Cliente"}, {"priority_rank", "Posição na Fila"}, {"collection_action", "Ação"}, {"action_order", "Ordem da Ação"}, {"expected_net_return", "Retorno Esperado"}, {"eligible_renegotiation", "Pode Renegociar"}, {"risk_probability", "Probabilidade"}, {"risk_decile", "Decil de Risco"}, {"expected_value_at_risk", "Valor Esperado em Risco"}, {"rule_decile", "Decil da Regra"}, {"scheduled_window_amount", "Valor Previsto"}, {"target_late_15", "Atrasou"}, {"actual_value_at_risk", "Valor em Risco Real"}, {"hist_contracts", "Contratos no Histórico"}, {"hist_installments", "Parcelas no Histórico"}, {"hist_pct_late", "% Parcelas Atrasadas"}, {"hist_max_days_late", "Maior Atraso"}, {"recent_pct_late", "% Atraso Recente"}, {"recent_max_days_late", "Maior Atraso Recente"}, {"open_overdue_installments", "Parcelas em Aberto no Corte"}, {"open_overdue_amount", "Valor em Aberto no Corte"}, {"active_contracts_at_cutoff", "Contratos Ativos"}, {"days_since_last_contract", "Dias desde o Último Contrato"}, {"recent_late_band", "Faixa de Atraso Recente"}, {"recent_late_band_order", "Ordem Faixa Recente"}, {"has_profile", "Tem Cadastro"}, {"age_years", "Idade"}, {"income_type", "Tipo de Renda"}}),
+				    Tipos = Table.TransformColumnTypes(Nomes, {{"Cliente", Int64.Type}, {"Posição na Fila", Int64.Type}, {"Ação", type text}, {"Ordem da Ação", Int64.Type}, {"Retorno Esperado", type number}, {"Pode Renegociar", Int64.Type}, {"Probabilidade", type number}, {"Decil de Risco", Int64.Type}, {"Valor Esperado em Risco", type number}, {"Decil da Regra", Int64.Type}, {"Valor Previsto", type number}, {"Atrasou", Int64.Type}, {"Valor em Risco Real", type number}, {"Contratos no Histórico", Int64.Type}, {"Parcelas no Histórico", Int64.Type}, {"% Parcelas Atrasadas", type number}, {"Maior Atraso", Int64.Type}, {"% Atraso Recente", type number}, {"Maior Atraso Recente", Int64.Type}, {"Parcelas em Aberto no Corte", Int64.Type}, {"Valor em Aberto no Corte", type number}, {"Contratos Ativos", Int64.Type}, {"Dias desde o Último Contrato", Int64.Type}, {"Faixa de Atraso Recente", type text}, {"Ordem Faixa Recente", Int64.Type}, {"Tem Cadastro", Int64.Type}, {"Idade", Int64.Type}, {"Tipo de Renda", type text}}),
+				    Resultado = Table.AddColumn(Tipos, "Resultado", each if [Atrasou] = 1 then "Sim" else "Não", type text),
+				    Decil = Table.AddColumn(Resultado, "Decil (rótulo)", each Text.From([Decil de Risco]), type text)
+				in
+				    Decil
+
+	annotation PBI_ResultType = Table

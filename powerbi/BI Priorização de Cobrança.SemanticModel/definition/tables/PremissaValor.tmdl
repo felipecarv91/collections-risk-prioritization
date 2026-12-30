@@ -1,0 +1,42 @@
+/// Quanto vale cada real que deixa de atrasar (simulador da régua).
+table PremissaValor
+	lineageTag: 3ef87528-d090-5121-8ad9-acdb6a9cb095
+
+	column Valor
+		dataType: double
+		formatString: 0%
+		isHidden
+		lineageTag: e965432c-ba02-5bab-9e86-94a51ce29dd5
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Valor]
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Rótulo'
+		dataType: string
+		lineageTag: 4970e27a-e606-5097-aa20-758037941f3d
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Rótulo]
+		sortByColumn: Ordem
+
+		annotation SummarizationSetBy = Automatic
+
+	column Ordem
+		dataType: int64
+		formatString: 0
+		isHidden
+		lineageTag: afd971a5-cd14-5d9b-b951-79d2a801d796
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Ordem]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition PremissaValor = calculated
+		mode: import
+		source =
+				DATATABLE ( "Valor", DOUBLE, "Rótulo", STRING, "Ordem", INTEGER, { { 0.05, "5%", 1 }, { 0.1, "10%", 2 }, { 0.2, "20%", 3 } } )
+
+	annotation PBI_Id = 54c0a464d8a45c52affaa3d970a2531e

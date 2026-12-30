@@ -1,0 +1,22 @@
+model Model
+	culture: pt-BR
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: pt-BR
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_QueryOrder = ["Medidas", "Clientes", "Parcelas", "Decis", "Um", "Parametros", "PctCarteira", "PremissaValor", "PremissaEfeito", "AcoesSim"]
+
+ref table Medidas
+ref table Clientes
+ref table Parcelas
+ref table Decis
+ref table Um
+ref table Parametros
+ref table PctCarteira
+ref table PremissaValor
+ref table PremissaEfeito
+ref table AcoesSim

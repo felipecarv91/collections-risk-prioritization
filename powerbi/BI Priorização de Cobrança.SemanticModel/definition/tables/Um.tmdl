@@ -1,0 +1,20 @@
+/// Tabela de uma linha que serve de suporte para os desenhos (trilho e carnê).
+table Um
+	lineageTag: 4b555366-ae6a-55e2-8331-720d52f6b2d8
+
+	column Um
+		dataType: int64
+		formatString: 0
+		lineageTag: 26b71813-e8cc-548d-a5b8-0994d93f3372
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Um]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Um = calculated
+		mode: import
+		source =
+				DATATABLE ( "Um", INTEGER, { { 1 } } )
+
+	annotation PBI_Id = e6003edcdc2051a8966763d214f66c63

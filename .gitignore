@@ -12,6 +12,7 @@ __pycache__/
 .vscode/
 
 # Power BI: configurações locais e cache
+*.pbix
 *.pbix.bak
 **/.pbi/localSettings.json
 **/.pbi/cache.abf

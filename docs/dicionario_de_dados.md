@@ -165,3 +165,43 @@ Criada em `sql/06_analytics_installment_status.sql`. Uma linha por parcela com v
 | `amount_status` | Quitada, Quitada parcialmente ou Não paga (ver `docs/decisoes.md`, item 11) |
 | `timing_status` | Antecipada, No dia, Atrasada ou Não paga |
 | `aging_bucket`, `aging_order` | Faixa de atraso e a ordem dela, para o Power BI ordenar as faixas |
+
+### analytics.pbi_cliente (view)
+
+Criada em `sql/09_powerbi_views.sql`, depois dos notebooks. Uma linha por cliente da carteira atual (corte -365); é a tabela Clientes do painel.
+
+| Coluna | Descrição |
+| --- | --- |
+| `client_id` | Identificador do cliente |
+| `priority_rank`, `collection_action`, `action_order`, `expected_net_return` | Posição na fila, ação da régua, ordem da ação e retorno líquido esperado (de `collection_strategy`) |
+| `eligible_renegotiation` | 1 se o cliente teve atraso acima de 30 dias nos 6 meses antes do corte |
+| `risk_probability`, `risk_decile`, `expected_value_at_risk` | Probabilidade, decil e valor esperado em risco (de `client_scores`) |
+| `rule_decile` | Decil da regra simples: % de parcelas atrasadas nos 6 meses antes do corte, com desempate pelo histórico (1 = maior atraso) |
+| `scheduled_window_amount`, `target_late_15`, `actual_value_at_risk` | Valor previsto, se atrasou mais de 15 dias no ano seguinte e o valor previsto de quem atrasou |
+| `hist_*`, `recent_*`, `open_overdue_*`, `active_contracts_at_cutoff`, `days_since_last_contract` | Comportamento até o corte (ver `client_base`) |
+| `recent_late_band`, `recent_late_band_order` | Faixa do % de atraso recente (Nenhuma atrasada, Até 10%, De 10% a 30%, Mais de 30%, Sem parcelas recentes) e a ordem dela |
+| `has_profile`, `age_years`, `income_type` | Cadastro, só para descrever a carteira |
+
+### analytics.pbi_parcela (view)
+
+Criada em `sql/09_powerbi_views.sql`. Uma linha por parcela dos contratos que já existiam no corte (pedido antes do dia -365), com vencimento entre os dias -730 e -15; é a tabela Parcelas do painel.
+
+| Coluna | Descrição |
+| --- | --- |
+| `client_id`, `contract_id`, `installment_number` | Identificação da parcela, com a numeração original da base |
+| `installment_seq` | Ordem da parcela no contrato pela data de vencimento, mostrada no carnê (ver `docs/decisoes.md`, item 26) |
+| `contract_type`, `due_day`, `payment_day`, `amount_due`, `amount_paid`, `days_late`, `aging_bucket`, `aging_order` | Como em `installment_status` |
+| `period` | Antes do corte ou Depois do corte |
+| `carne_col` | Coluna do canhoto no carnê: 0 a 11 no ano antes do corte, 12 a 23 no ano depois |
+| `relative_month` | Mês em relação ao corte: -12 a -1 antes, 0 a 11 depois |
+| `carne_row` | Linha do contrato no carnê do cliente: o contrato com o primeiro vencimento mais antigo fica em cima |
+| `payment_status`, `payment_status_order` | Em dia, Até 15 dias, Mais de 15 dias ou Não paga, e a ordem |
+
+### analytics.pbi_parametros (view)
+
+Criada em `sql/09_powerbi_views.sql`. Uma linha com os parâmetros que o painel usa para recalcular a régua nos simuladores.
+
+| Coluna | Descrição |
+| --- | --- |
+| `parcela_media` | Parcela média dos contratos ativos no corte -365, na moeda da base (mesma conta do notebook 04) |
+| `unidades_por_real` | Parcela média ÷ R$ 419,41: quantas unidades da base equivalem a 1 real, para converter os custos das ações |

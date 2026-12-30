@@ -1,0 +1,649 @@
+/// Medidas do relatório, organizadas em pastas por página.
+table Medidas
+	lineageTag: aecac7c5-8d56-54f3-b5b0-e37bc1f25985
+
+	measure Clientes = COUNTROWS ( Clientes )
+		formatString: #,0
+		displayFolder: 0 Base
+		lineageTag: 1c89c223-219b-5faf-bc34-359bcbe6a52c
+
+	/// Valor previsto para vencer no ano seguinte ao corte, pelas condições dos contratos.
+	measure 'Caixa Previsto' = SUM ( Clientes[Valor Previsto] )
+		formatString: #,0
+		displayFolder: 0 Base
+		lineageTag: c2d1a757-be1d-541b-9cfa-6273607fa9d6
+
+	/// Probabilidade de atraso × valor previsto.
+	measure 'Valor Esperado em Risco' = SUM ( Clientes[Valor Esperado em Risco] )
+		formatString: #,0
+		displayFolder: 0 Base
+		lineageTag: 3562d66e-8eda-5837-b369-7d9a66c4774e
+
+	/// Valor previsto dos clientes que de fato atrasaram mais de 15 dias.
+	measure 'Valor em Risco Real' = SUM ( Clientes[Valor em Risco Real] )
+		formatString: #,0
+		displayFolder: 0 Base
+		lineageTag: c24ab627-6ff3-53b4-9c77-c855cd1ee281
+
+	measure 'Clientes que Atrasaram' = SUM ( Clientes[Atrasou] )
+		formatString: #,0
+		displayFolder: 0 Base
+		lineageTag: 71ae687d-3162-5431-affa-a24216dd5503
+
+	measure 'Taxa de Atraso Real' = DIVIDE ( [Clientes que Atrasaram], [Clientes] )
+		formatString: 0.0%
+		displayFolder: 0 Base
+		lineageTag: 8c31330f-fce6-5f60-9dec-992fb672e151
+
+	measure 'Probabilidade Média Prevista' = AVERAGE ( Clientes[Probabilidade] )
+		formatString: 0.0%
+		displayFolder: 0 Base
+		lineageTag: 6549e90f-ac4d-5407-bf1d-fc08c25f57a9
+
+	measure 'Retorno Líquido Esperado' = SUM ( Clientes[Retorno Esperado] )
+		formatString: #,0
+		displayFolder: 0 Base
+		lineageTag: 02d7a364-aef9-5e84-9bb6-982eb69d2630
+
+	measure '% da Carteira' = DIVIDE ( [Clientes], CALCULATE ( [Clientes], ALL ( Clientes ) ) )
+		formatString: 0.0%
+		displayFolder: 0 Base
+		lineageTag: 1a62269f-e1ea-5abd-b60e-52c38f1f0682
+
+	measure '% do Valor Esperado em Risco' = DIVIDE ( [Valor Esperado em Risco], CALCULATE ( [Valor Esperado em Risco], ALL ( Clientes ) ) )
+		formatString: 0.0%
+		displayFolder: 0 Base
+		lineageTag: c1b4fa96-3c2c-5c38-b220-0f823a9a01d3
+
+	measure '% do Valor em Risco Real' = DIVIDE ( [Valor em Risco Real], CALCULATE ( [Valor em Risco Real], ALL ( Clientes ) ) )
+		formatString: 0.0%
+		displayFolder: 0 Base
+		lineageTag: 9d1af330-47e7-5e21-9a59-383e87f43bbb
+
+	measure '% dos Atrasos' = DIVIDE ( [Clientes que Atrasaram], CALCULATE ( [Clientes que Atrasaram], ALL ( Clientes ) ) )
+		formatString: 0.0%
+		displayFolder: 0 Base
+		lineageTag: ab80699f-c646-5c14-8dcc-4d89ec1cbec9
+
+	measure 'Cor Resultado' = IF ( SELECTEDVALUE ( Clientes[Resultado] ) = "Sim", "#B3261E", "#5A6473" )
+		displayFolder: 0 Base
+		lineageTag: ae125891-8d87-5e96-9712-133a64c16f31
+
+	measure 'Cor Ação' = SWITCH ( SELECTEDVALUE ( Clientes[Ação] ), "Renegociação", "#8C2A1C", "Contato", "#C4801C", "Lembrete", "#0D6A68", "Monitoramento", "#8A949E", "#1B2230" )
+		displayFolder: 0 Base
+		lineageTag: 1bea1a41-1ea2-58b6-9463-b162d5b51dcb
+
+	measure 'KPI Caixa' = FORMAT ( [Caixa Previsto] / 1E9, "#,0.0" ) & " bi"
+		displayFolder: 1 Visão executiva
+		lineageTag: d649d96a-228d-5832-8367-44ff1d445012
+
+	measure 'Sub Caixa' = FORMAT ( [Clientes], "#,0" ) & " clientes com contrato ativo no corte"
+		displayFolder: 1 Visão executiva
+		lineageTag: 077536eb-4b05-57ea-a80b-ad9324f82a88
+
+	measure 'KPI Risco' = FORMAT ( [Valor Esperado em Risco] / 1E6, "#,0.0" ) & " mi"
+		displayFolder: 1 Visão executiva
+		lineageTag: e37bdafc-bab0-59f6-9563-70fbcf5ecbaa
+
+	measure 'Sub Risco' = FORMAT ( DIVIDE ( [Valor Esperado em Risco], [Caixa Previsto] ), "0.0%" ) & " do caixa previsto, pela probabilidade do modelo"
+		displayFolder: 1 Visão executiva
+		lineageTag: 080893db-064b-54d7-bf6d-1367b90ee0ed
+
+	measure 'KPI Atrasos' = FORMAT ( [Clientes que Atrasaram], "#,0" )
+		displayFolder: 1 Visão executiva
+		lineageTag: cf833ad2-4f0d-52ea-8953-51298168ce8c
+
+	measure 'Sub Atrasos' = FORMAT ( [Taxa de Atraso Real], "0.00%" ) & " da carteira atrasou mais de 15 dias no ano seguinte"
+		displayFolder: 1 Visão executiva
+		lineageTag: 9fb8c8bf-9239-5cec-a010-50dddf6c89cf
+
+	measure 'KPI Retorno' = FORMAT ( [Retorno Líquido Esperado] / 1E6, "#,0.0" ) & " mi"
+		displayFolder: 1 Visão executiva
+		lineageTag: 6c036ec6-1b63-5a3d-92ee-16f063335d71
+
+	measure 'Sub Retorno' = FORMAT ( CALCULATE ( [Clientes], Clientes[Ação] <> "Monitoramento" ), "#,0" ) & " clientes recebem uma ação que se paga"
+		displayFolder: 1 Visão executiva
+		lineageTag: 666895cb-8461-544d-9e4b-a0f85430b2df
+
+	measure 'Texto Visão' =
+			VAR topo = CALCULATE ( [% do Valor Esperado em Risco], Clientes[Decil de Risco] = 1 )
+			VAR lemb = CALCULATE ( [% da Carteira], Clientes[Ação] = "Lembrete" )
+			VAR lembv = CALCULATE ( [% do Valor em Risco Real], Clientes[Ação] = "Lembrete" )
+			VAR pessoal = CALCULATE ( [Clientes], Clientes[Ação] IN { "Contato", "Renegociação" } )
+			RETURN "Os 10% de clientes com maior risco concentram " & FORMAT ( topo, "0%" ) & " do valor esperado em risco. A régua manda lembrete automático para " & FORMAT ( lemb, "0%" ) & " da carteira, que concentram " & FORMAT ( lembv, "0%" ) & " do dinheiro que de fato ficou em risco, e reserva o contato pessoal para " & FORMAT ( pessoal, "#,0" ) & " clientes, os únicos para quem ele se paga."
+		displayFolder: 1 Visão executiva
+		lineageTag: 67a5906c-35df-5b2e-ac01-28752b08add2
+
+	measure 'Nota Visão' = "Carteira no corte do dia −365 da base pública Home Credit. Probabilidades de um modelo treinado só com o ano anterior; resultado real medido no ano seguinte. Valores na moeda da base, que não é informada."
+		displayFolder: 1 Visão executiva
+		lineageTag: 551f217b-7825-5466-bb16-2110a2c8b6a0
+
+	measure Parcelas = COUNTROWS ( Parcelas )
+		formatString: #,0
+		displayFolder: 2 Comportamento
+		lineageTag: 0a406064-8201-5635-8580-c124f787923f
+
+	measure 'Parcelas Antes do Corte' = CALCULATE ( [Parcelas], Parcelas[Período] = "Antes do corte" )
+		formatString: #,0
+		displayFolder: 2 Comportamento
+		lineageTag: 4bb608aa-82c3-5330-b47c-6896c7311f2d
+
+	measure '% das Parcelas' = DIVIDE ( [Parcelas Antes do Corte], CALCULATE ( [Parcelas Antes do Corte], REMOVEFILTERS ( Parcelas[Faixa de Atraso], Parcelas[Ordem Faixa] ) ) )
+		formatString: 0.0%
+		displayFolder: 2 Comportamento
+		lineageTag: 40f90d2e-4480-571f-90d4-fd503b5f43c0
+
+	measure '% Pagas com Atraso' = DIVIDE ( CALCULATE ( [Parcelas], Parcelas[Situação] <> "Em dia" ), [Parcelas] )
+		formatString: 0.0%
+		displayFolder: 2 Comportamento
+		lineageTag: 56ddf6d4-1939-5156-b024-ee0afbd5d36a
+
+	measure '% Atraso acima de 15 dias' = DIVIDE ( CALCULATE ( [Parcelas], Parcelas[Situação] IN { "Mais de 15 dias", "Não paga" } ), [Parcelas] )
+		formatString: 0.0%
+		displayFolder: 2 Comportamento
+		lineageTag: 789bca38-da6d-5f09-a1f4-1907eb74e1fc
+
+	measure 'KPI Em Dia' = FORMAT ( DIVIDE ( CALCULATE ( [Parcelas Antes do Corte], Parcelas[Situação] = "Em dia" ), [Parcelas Antes do Corte] ), "0.0%" )
+		displayFolder: 2 Comportamento
+		lineageTag: 8a8f054f-d916-57d7-bc7e-98851daba6a9
+
+	measure 'Sub Em Dia' = FORMAT ( [Parcelas Antes do Corte], "#,0" ) & " parcelas venceram no ano antes do corte"
+		displayFolder: 2 Comportamento
+		lineageTag: b360a5ab-f2b3-5694-9517-78de09e5909c
+
+	measure 'KPI Atraso 15' = FORMAT ( CALCULATE ( [% Pagas com Atraso], Parcelas[Período] = "Antes do corte" ), "0.0%" )
+		displayFolder: 2 Comportamento
+		lineageTag: 8bc77abd-87cc-5cc4-9537-00c2d5beba61
+
+	measure 'Sub Atraso 15' = "no ano antes do corte; só " & FORMAT ( CALCULATE ( [% Atraso acima de 15 dias], Parcelas[Período] = "Antes do corte" ), "0.0%" ) & " com mais de 15 dias de atraso ou sem pagamento"
+		displayFolder: 2 Comportamento
+		lineageTag: 272120d9-0b78-582f-84e3-ec36628f383c
+
+	measure 'KPI Em Aberto' = FORMAT ( CALCULATE ( [Clientes], Clientes[Parcelas em Aberto no Corte] > 0 ), "#,0" )
+		displayFolder: 2 Comportamento
+		lineageTag: 9412201e-f852-55ce-9931-b32b6b847c45
+
+	measure 'Sub Em Aberto' = "clientes com parcela vencida e não paga no dia do corte; " & FORMAT ( CALCULATE ( [Taxa de Atraso Real], Clientes[Parcelas em Aberto no Corte] > 0 ), "0%" ) & " deles atrasaram no ano seguinte"
+		displayFolder: 2 Comportamento
+		lineageTag: f632e30c-2709-5167-bc00-a3a92e07f616
+
+	measure 'Texto Comportamento' =
+			VAR alto = CALCULATE ( [Taxa de Atraso Real], Clientes[Faixa de Atraso Recente] = "Mais de 30%" )
+			VAR zero = CALCULATE ( [Taxa de Atraso Real], Clientes[Faixa de Atraso Recente] = "Nenhuma atrasada" )
+			RETURN "Quem atrasou mais de 30% das parcelas nos 6 meses antes do corte atrasou " & FORMAT ( alto, "0.0%" ) & " no ano seguinte, " & FORMAT ( DIVIDE ( alto, zero ), "0" ) & " vezes a taxa de quem não atrasou nenhuma (" & FORMAT ( zero, "0.0%" ) & "). O atraso recente é o sinal mais forte do modelo."
+		displayFolder: 2 Comportamento
+		lineageTag: 42fb47ca-940c-5c97-935a-6db29bd3d02b
+
+	/// Desenho da régua como um trilho: cada estação é uma ação, com círculo proporcional ao valor em risco que ela cobre.
+	measure 'Trilho SVG' =
+			VAR a0n = CALCULATE ( [Clientes], ALL ( Clientes ), Clientes[Ação] = "Monitoramento" )
+			VAR a0c = DIVIDE ( a0n, CALCULATE ( [Clientes], ALL ( Clientes ) ) )
+			VAR a0v = CALCULATE ( [% do Valor em Risco Real], ALL ( Clientes ), Clientes[Ação] = "Monitoramento" )
+			VAR a0t = CALCULATE ( [Taxa de Atraso Real], ALL ( Clientes ), Clientes[Ação] = "Monitoramento" )
+			VAR a0r = INT ( 8 + 34 * SQRT ( a0v ) )
+			VAR a1n = CALCULATE ( [Clientes], ALL ( Clientes ), Clientes[Ação] = "Lembrete" )
+			VAR a1c = DIVIDE ( a1n, CALCULATE ( [Clientes], ALL ( Clientes ) ) )
+			VAR a1v = CALCULATE ( [% do Valor em Risco Real], ALL ( Clientes ), Clientes[Ação] = "Lembrete" )
+			VAR a1t = CALCULATE ( [Taxa de Atraso Real], ALL ( Clientes ), Clientes[Ação] = "Lembrete" )
+			VAR a1r = INT ( 8 + 34 * SQRT ( a1v ) )
+			VAR a2n = CALCULATE ( [Clientes], ALL ( Clientes ), Clientes[Ação] = "Contato" )
+			VAR a2c = DIVIDE ( a2n, CALCULATE ( [Clientes], ALL ( Clientes ) ) )
+			VAR a2v = CALCULATE ( [% do Valor em Risco Real], ALL ( Clientes ), Clientes[Ação] = "Contato" )
+			VAR a2t = CALCULATE ( [Taxa de Atraso Real], ALL ( Clientes ), Clientes[Ação] = "Contato" )
+			VAR a2r = INT ( 8 + 34 * SQRT ( a2v ) )
+			VAR a3n = CALCULATE ( [Clientes], ALL ( Clientes ), Clientes[Ação] = "Renegociação" )
+			VAR a3c = DIVIDE ( a3n, CALCULATE ( [Clientes], ALL ( Clientes ) ) )
+			VAR a3v = CALCULATE ( [% do Valor em Risco Real], ALL ( Clientes ), Clientes[Ação] = "Renegociação" )
+			VAR a3t = CALCULATE ( [Taxa de Atraso Real], ALL ( Clientes ), Clientes[Ação] = "Renegociação" )
+			VAR a3r = INT ( 8 + 34 * SQRT ( a3v ) )
+			RETURN
+			"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1208' height='150' viewBox='0 0 1208 150'>"
+			& "<line x1='60' y1='56' x2='1148' y2='56' stroke='%23DDE2DD' stroke-width='6' stroke-linecap='round'/>"
+			& "<line x1='60' y1='56' x2='1148' y2='56' stroke='%235A6473' stroke-width='1' stroke-dasharray='2 10'/>"
+			& "<text x='60' y='18' font-family='Segoe UI' font-size='11' font-weight='400' fill='%235A6473' text-anchor='start'>" & "mais leve" & "</text>"
+			& "<text x='1148' y='18' font-family='Segoe UI' font-size='11' font-weight='400' fill='%235A6473' text-anchor='end'>" & "mais intensa" & "</text>"
+			& "<circle cx='150' cy='56' r='" & a0r & "' fill='%238A949E' fill-opacity='0.18' stroke='%238A949E' stroke-width='2'/>"
+			& "<circle cx='150' cy='56' r='5' fill='%238A949E'/>"
+			& "<text x='150' y='108' font-family='Segoe UI' font-size='14' font-weight='600' fill='%231B2230' text-anchor='middle'>" & "Monitoramento" & "</text>"
+			& "<text x='150' y='126' font-family='Segoe UI' font-size='11' font-weight='400' fill='%235A6473' text-anchor='middle'>" & FORMAT ( a0n, "#,0" ) & " clientes &%23183; " & SUBSTITUTE ( FORMAT ( a0c, "0.0%" ), "%", "%25" ) & " da carteira" & "</text>"
+			& "<text x='150' y='142' font-family='Segoe UI' font-size='11' font-weight='600' fill='%238A949E' text-anchor='middle'>" & SUBSTITUTE ( FORMAT ( a0v, "0%" ), "%", "%25" ) & " do valor em risco &%23183; " & SUBSTITUTE ( FORMAT ( a0t, "0%" ), "%", "%25" ) & " atrasaram" & "</text>"
+			& "<circle cx='450' cy='56' r='" & a1r & "' fill='%230D6A68' fill-opacity='0.18' stroke='%230D6A68' stroke-width='2'/>"
+			& "<circle cx='450' cy='56' r='5' fill='%230D6A68'/>"
+			& "<text x='450' y='108' font-family='Segoe UI' font-size='14' font-weight='600' fill='%231B2230' text-anchor='middle'>" & "Lembrete" & "</text>"
+			& "<text x='450' y='126' font-family='Segoe UI' font-size='11' font-weight='400' fill='%235A6473' text-anchor='middle'>" & FORMAT ( a1n, "#,0" ) & " clientes &%23183; " & SUBSTITUTE ( FORMAT ( a1c, "0.0%" ), "%", "%25" ) & " da carteira" & "</text>"
+			& "<text x='450' y='142' font-family='Segoe UI' font-size='11' font-weight='600' fill='%230D6A68' text-anchor='middle'>" & SUBSTITUTE ( FORMAT ( a1v, "0%" ), "%", "%25" ) & " do valor em risco &%23183; " & SUBSTITUTE ( FORMAT ( a1t, "0%" ), "%", "%25" ) & " atrasaram" & "</text>"
+			& "<circle cx='750' cy='56' r='" & a2r & "' fill='%23C4801C' fill-opacity='0.18' stroke='%23C4801C' stroke-width='2'/>"
+			& "<circle cx='750' cy='56' r='5' fill='%23C4801C'/>"
+			& "<text x='750' y='108' font-family='Segoe UI' font-size='14' font-weight='600' fill='%231B2230' text-anchor='middle'>" & "Contato" & "</text>"
+			& "<text x='750' y='126' font-family='Segoe UI' font-size='11' font-weight='400' fill='%235A6473' text-anchor='middle'>" & FORMAT ( a2n, "#,0" ) & " clientes &%23183; " & SUBSTITUTE ( FORMAT ( a2c, "0.0%" ), "%", "%25" ) & " da carteira" & "</text>"
+			& "<text x='750' y='142' font-family='Segoe UI' font-size='11' font-weight='600' fill='%23C4801C' text-anchor='middle'>" & SUBSTITUTE ( FORMAT ( a2v, "0%" ), "%", "%25" ) & " do valor em risco &%23183; " & SUBSTITUTE ( FORMAT ( a2t, "0%" ), "%", "%25" ) & " atrasaram" & "</text>"
+			& "<circle cx='1050' cy='56' r='" & a3r & "' fill='%238C2A1C' fill-opacity='0.18' stroke='%238C2A1C' stroke-width='2'/>"
+			& "<circle cx='1050' cy='56' r='5' fill='%238C2A1C'/>"
+			& "<text x='1050' y='108' font-family='Segoe UI' font-size='14' font-weight='600' fill='%231B2230' text-anchor='middle'>" & "Renegocia&%23231;&%23227;o" & "</text>"
+			& "<text x='1050' y='126' font-family='Segoe UI' font-size='11' font-weight='400' fill='%235A6473' text-anchor='middle'>" & FORMAT ( a3n, "#,0" ) & " clientes &%23183; " & SUBSTITUTE ( FORMAT ( a3c, "0.0%" ), "%", "%25" ) & " da carteira" & "</text>"
+			& "<text x='1050' y='142' font-family='Segoe UI' font-size='11' font-weight='600' fill='%238C2A1C' text-anchor='middle'>" & SUBSTITUTE ( FORMAT ( a3v, "0%" ), "%", "%25" ) & " do valor em risco &%23183; " & SUBSTITUTE ( FORMAT ( a3t, "0%" ), "%", "%25" ) & " atrasaram" & "</text>"
+			& "</svg>"
+		dataCategory: ImageUrl
+		displayFolder: 3 Cobrança
+		lineageTag: 4ca61099-6134-5f40-8a8b-6dc1d30e1f76
+
+	measure 'Texto Fila' = FORMAT ( [Clientes], "#,0" ) & " clientes na seleção  ·  " & FORMAT ( [% da Carteira], "0.0%" ) & " da carteira  ·  " & FORMAT ( [% do Valor em Risco Real], "0.0%" ) & " do valor em risco real  ·  retorno líquido esperado de " & FORMAT ( [Retorno Líquido Esperado] / 1E6, "#,0.00" ) & " mi"
+		displayFolder: 3 Cobrança
+		lineageTag: 58fe9d90-6253-5b92-8b8c-3a9e1336fc0d
+
+	measure 'Atrasos Alcançados (modelo)' = VAR __d = MAX ( Decis[Decil] ) RETURN DIVIDE ( CALCULATE ( [Clientes que Atrasaram], Clientes[Decil de Risco] <= __d ), CALCULATE ( [Clientes que Atrasaram], ALL ( Clientes ) ) )
+		formatString: 0%
+		displayFolder: 4 Modelo
+		lineageTag: 1dff170e-d9aa-58d5-aa78-51e4ffc063e3
+
+	measure 'Atrasos Alcançados (regra simples)' = VAR __d = MAX ( Decis[Decil] ) RETURN DIVIDE ( CALCULATE ( [Clientes que Atrasaram], Clientes[Decil da Regra] <= __d ), CALCULATE ( [Clientes que Atrasaram], ALL ( Clientes ) ) )
+		formatString: 0%
+		displayFolder: 4 Modelo
+		lineageTag: 15aa5e21-cfa3-5afe-be10-3ce132433a42
+
+	measure 'Atrasos Alcançados (sem priorização)' = DIVIDE ( MAX ( Decis[Decil] ), 10 )
+		formatString: 0%
+		displayFolder: 4 Modelo
+		lineageTag: 177efd32-5219-53d3-b158-933b621b2b8a
+
+	measure 'KPI Top10 Modelo' = FORMAT ( CALCULATE ( [% dos Atrasos], Clientes[Decil de Risco] = 1 ), "0.0%" )
+		displayFolder: 4 Modelo
+		lineageTag: 8f83c78e-b8c8-5cac-8cce-46b67164a72d
+
+	measure 'KPI Top10 Regra' = FORMAT ( CALCULATE ( [% dos Atrasos], Clientes[Decil da Regra] = 1 ), "0.0%" )
+		displayFolder: 4 Modelo
+		lineageTag: 332b8ac3-b897-5db8-983f-082fb251fa46
+
+	measure 'KPI Prob Prevista' = FORMAT ( [Probabilidade Média Prevista], "0.00%" )
+		displayFolder: 4 Modelo
+		lineageTag: b2da58d0-5995-51bf-9874-d140608a206b
+
+	measure 'KPI Taxa Real' = FORMAT ( [Taxa de Atraso Real], "0.00%" )
+		displayFolder: 4 Modelo
+		lineageTag: 9b225f84-e20e-5f10-9ab3-e7285b6cf175
+
+	measure 'Sub Top10 Modelo' = "dos clientes que atrasaram estavam nos 10% de maior risco do modelo"
+		displayFolder: 4 Modelo
+		lineageTag: 40044f3a-0420-56ee-949a-a9bbbe4e105c
+
+	measure 'Sub Top10 Regra' = "com a regra simples: ordenar pelo % de atraso nos 6 meses antes do corte"
+		displayFolder: 4 Modelo
+		lineageTag: cce0360e-94da-57b4-9ff1-c1a5a9c12bbd
+
+	measure 'Sub Prob Prevista' = "de chance de atraso, em média, segundo o modelo"
+		displayFolder: 4 Modelo
+		lineageTag: 0706b5ef-133f-533f-9f4f-e99c51442c19
+
+	measure 'Sub Taxa Real' = "dos clientes de fato atrasaram mais de 15 dias no ano seguinte"
+		displayFolder: 4 Modelo
+		lineageTag: c308b3dc-3904-584d-b2bc-d0b28eabed38
+
+	measure 'Texto Modelo' = "Gradient boosting treinado só com a carteira do ano anterior (corte −730) e testado nesta, que ele nunca viu. Ele encontra mais clientes de risco que a regra simples em todos os decis do topo. As probabilidades ficam acima da taxa real porque o risco caiu de 2,5% para 1,7% entre os dois anos: a ordem dos clientes é confiável, o nível precisa ser recalibrado. Testado com clientes sorteados do mesmo ano, o modelo pareceria ganhar 5 pontos de valor em risco sobre a regra; no ano seguinte, esse ganho aparece só no topo da fila e em número de clientes."
+		displayFolder: 4 Modelo
+		lineageTag: 7e7608d7-c44e-5ae5-81ab-dd10c82c6c96
+
+	/// Cliente escolhido na lista; sem escolha, o primeiro da fila.
+	measure 'Cliente Ficha' = IF ( HASONEVALUE ( Clientes[Cliente] ), VALUES ( Clientes[Cliente] ), CALCULATE ( MIN ( Clientes[Cliente] ), REMOVEFILTERS ( Clientes ), Clientes[Posição na Fila] = 1 ) )
+		formatString: 0
+		displayFolder: 5 Ficha
+		lineageTag: d3a2ad30-78b0-5e01-b104-ec400e4315a5
+
+	measure 'Ficha Título' = VAR __id = [Cliente Ficha] VAR __pos = CALCULATE ( MAX ( Clientes[Posição na Fila] ), REMOVEFILTERS ( Clientes ), Clientes[Cliente] = __id ) RETURN "Cliente " & __id & "  ·  " & FORMAT ( __pos, "#,0" ) & "º na fila de cobrança"
+		displayFolder: 5 Ficha
+		lineageTag: 7ca437ae-ca98-532d-b7fc-056f518b99ac
+
+	measure 'Ficha Ação' = ( VAR __id = [Cliente Ficha] RETURN CALCULATE ( MAX ( Clientes[Ação] ), REMOVEFILTERS ( Clientes ), Clientes[Cliente] = __id ) )
+		displayFolder: 5 Ficha
+		lineageTag: d0e57821-4017-5d55-be57-b29dc5a6671b
+
+	measure 'Cor Ficha Ação' = SWITCH ( [Ficha Ação], "Renegociação", "#8C2A1C", "Contato", "#C4801C", "Lembrete", "#0D6A68", "Monitoramento", "#8A949E", "#1B2230" )
+		displayFolder: 5 Ficha
+		lineageTag: 5ab82516-4631-53bc-bbca-a331d8958150
+
+	measure 'Ficha Probabilidade' = FORMAT ( ( VAR __id = [Cliente Ficha] RETURN CALCULATE ( MAX ( Clientes[Probabilidade] ), REMOVEFILTERS ( Clientes ), Clientes[Cliente] = __id ) ), "0.0%" )
+		displayFolder: 5 Ficha
+		lineageTag: 8e1594e9-ed92-584b-aaa0-2dfee24f1e94
+
+	measure 'Ficha Valor em Risco' = FORMAT ( ( VAR __id = [Cliente Ficha] RETURN CALCULATE ( MAX ( Clientes[Valor Esperado em Risco] ), REMOVEFILTERS ( Clientes ), Clientes[Cliente] = __id ) ), "#,0" )
+		displayFolder: 5 Ficha
+		lineageTag: 6caa87a6-d2d6-501c-9a3f-77f81b1ea7ed
+
+	measure 'Ficha Retorno' = VAR __r = ( VAR __id = [Cliente Ficha] RETURN CALCULATE ( MAX ( Clientes[Retorno Esperado] ), REMOVEFILTERS ( Clientes ), Clientes[Cliente] = __id ) ) RETURN IF ( __r > 0, FORMAT ( __r, "#,0" ), "não se paga" )
+		displayFolder: 5 Ficha
+		lineageTag: ded0d833-7f61-5a6e-a339-193ab49ce5dd
+
+	measure 'Ficha Contratos' = ( VAR __id = [Cliente Ficha] RETURN CALCULATE ( MAX ( Clientes[Contratos no Histórico] ), REMOVEFILTERS ( Clientes ), Clientes[Cliente] = __id ) ) & ""
+		displayFolder: 5 Ficha
+		lineageTag: 851d4c00-4a07-5ac9-9ecc-9ff047bb4b8d
+
+	measure 'Ficha % Atrasadas' = FORMAT ( ( VAR __id = [Cliente Ficha] RETURN CALCULATE ( MAX ( Clientes[% Parcelas Atrasadas] ), REMOVEFILTERS ( Clientes ), Clientes[Cliente] = __id ) ), "0%" )
+		displayFolder: 5 Ficha
+		lineageTag: e8ec8976-7642-571c-a265-8d689a3c3b88
+
+	measure 'Ficha Atraso Recente' = VAR __d = ( VAR __id = [Cliente Ficha] RETURN CALCULATE ( MAX ( Clientes[Maior Atraso Recente] ), REMOVEFILTERS ( Clientes ), Clientes[Cliente] = __id ) ) RETURN IF ( ISBLANK ( __d ), "sem dados", IF ( __d <= 0, "nenhum", __d & " dias" ) )
+		displayFolder: 5 Ficha
+		lineageTag: 719b8ea3-5aeb-5e8d-894f-dbf61b0d4dcb
+
+	measure 'Ficha Em Aberto' = ( VAR __id = [Cliente Ficha] RETURN CALCULATE ( MAX ( Clientes[Parcelas em Aberto no Corte] ), REMOVEFILTERS ( Clientes ), Clientes[Cliente] = __id ) ) & ""
+		displayFolder: 5 Ficha
+		lineageTag: 9927576f-f5ae-56bb-b34a-577a64e8e6c9
+
+	measure 'Ficha Resultado' = IF ( ( VAR __id = [Cliente Ficha] RETURN CALCULATE ( MAX ( Clientes[Atrasou] ), REMOVEFILTERS ( Clientes ), Clientes[Cliente] = __id ) ) = 1, "Resultado: atrasou mais de 15 dias", "Resultado: não atrasou mais de 15 dias" )
+		displayFolder: 5 Ficha
+		lineageTag: 0343ab8b-9b08-5cbd-a77e-e42c8ec0c1c9
+
+	measure 'Cor Ficha Resultado' = IF ( LEFT ( [Ficha Resultado], 18 ) = "Resultado: atrasou", "#B3261E", "#2D7A4C" )
+		displayFolder: 5 Ficha
+		lineageTag: ae328480-9a35-5c3f-aaeb-7ca6b625c62b
+
+	/// Carnê do cliente: cada parcela é um canhoto colorido pela forma de pagamento, com o corte marcado e a ação recomendada como carimbo.
+	measure 'Carnê SVG' =
+			VAR __id = [Cliente Ficha]
+			VAR __parc = CALCULATETABLE ( Parcelas, REMOVEFILTERS ( Clientes ), REMOVEFILTERS ( Parcelas ), Parcelas[Cliente] = __id, Parcelas[Linha Carnê] <= 4 )
+			VAR __linhas = SUMMARIZE ( __parc, Parcelas[Linha Carnê], Parcelas[Tipo de Contrato] )
+			VAR __act = CALCULATE ( MAX ( Clientes[Ação] ), REMOVEFILTERS ( Clientes ), Clientes[Cliente] = __id )
+			VAR __prob = CALCULATE ( MAX ( Clientes[Probabilidade] ), REMOVEFILTERS ( Clientes ), Clientes[Cliente] = __id )
+			VAR __cor = SWITCH ( __act, "Renegociação", "%238C2A1C", "Contato", "%23C4801C", "Lembrete", "%230D6A68", "Monitoramento", "%238A949E", "%238A949E" )
+			VAR __canhotos = CONCATENATEX ( __parc,
+			    VAR __x = 140 + Parcelas[Coluna Carnê] * 27 + 2
+			    VAR __y = 88 + ( Parcelas[Linha Carnê] - 1 ) * 40
+			    VAR __tm = Parcelas[Coluna Carnê] * 70 + ( Parcelas[Linha Carnê] - 1 ) * 25
+			    VAR __kt = "0." & FORMAT ( ROUND ( 1000 * __tm / ( __tm + 300 ), 0 ), "000" )
+			    RETURN "<g><animate attributeName='opacity' values='0;0;1' keyTimes='0;" & __kt & ";1' dur='" & ( __tm + 300 ) & "ms' fill='freeze'/>"
+			        & "<rect x='" & __x & "' y='" & __y & "' width='23' height='28' rx='3' fill='" & SWITCH ( Parcelas[Situação], "Em dia", "%232D7A4C", "Até 15 dias", "%23D9A441", "Mais de 15 dias", "%23B3261E", "Não paga", "%234A1410", "%238A949E" ) & "'/>"
+			        & "<text x='" & ( __x + 11 ) & "' y='" & ( __y + 18 ) & "' font-size='10' fill='%23FFFFFF' text-anchor='middle'>" & Parcelas[Nº da Parcela] & "</text></g>",
+			    "" )
+			VAR __rotulos = CONCATENATEX ( __linhas,
+			    VAR __y = 88 + ( Parcelas[Linha Carnê] - 1 ) * 40
+			    RETURN "<text x='0' y='" & ( __y + 14 ) & "' font-family='Segoe UI' font-size='12' font-weight='600' fill='%231B2230'>" & "Contrato " & Parcelas[Linha Carnê] & "</text>"
+			        & "<text x='0' y='" & ( __y + 29 ) & "' font-family='Segoe UI' font-size='10' fill='%235A6473'>" & SUBSTITUTE ( SUBSTITUTE ( Parcelas[Tipo de Contrato], "é", "&%23233;" ), "ã", "&%23227;" ) & "</text>",
+			    "" )
+			VAR __acao = SUBSTITUTE ( SUBSTITUTE ( UPPER ( __act ), "Ç", "&%23199;" ), "Ã", "&%23195;" )
+			RETURN
+			IF ( COUNTROWS ( __parc ) = 0,
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='832' height='292'>" & "<text x='416' y='146' font-family='Segoe UI' font-size='13' font-weight='400' fill='%235A6473' text-anchor='middle'>" & "Sem parcelas no per&%23237;odo para este cliente" & "</text>" & "</svg>",
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='832' height='292' viewBox='0 0 832 292' font-family='Segoe UI'>"
+			    & "<rect x='134' y='62' width='330' height='186' rx='6' fill='%23F3F5F3'/>"
+			    & "<text x='140' y='78' font-family='Segoe UI' font-size='11' font-weight='400' fill='%235A6473' text-anchor='start'>" & "Antes do corte: o que o modelo viu" & "</text>"
+			    & "<text x='472' y='78' font-family='Segoe UI' font-size='11' font-weight='400' fill='%235A6473' text-anchor='start'>" & "Depois do corte: o que aconteceu" & "</text>"
+			    & "<line x1='463' y1='62' x2='463' y2='248' stroke='%231B2230' stroke-width='1.5' stroke-dasharray='4 3'/>"
+			    & "<text x='463' y='262' font-family='Segoe UI' font-size='10' font-weight='600' fill='%231B2230' text-anchor='middle'>" & "corte (dia &%238722;365)" & "</text>"
+			    & __rotulos & __canhotos
+			    & "<g transform='rotate(-7 720 22)'><g transform='translate(720 24)'><g>"
+			    & "<animateTransform attributeName='transform' type='scale' values='2.4;2.4;0.92;1' keyTimes='0;0.82;0.94;1' dur='2700ms' fill='freeze'/>"
+			    & "<animate attributeName='opacity' values='0;0;1' keyTimes='0;0.82;1' dur='2700ms' fill='freeze'/>"
+			    & "<g transform='translate(-720 -24)'><rect x='618' y='2' width='204' height='44' rx='5' fill='%23FFFFFF' fill-opacity='0.85' stroke='" & __cor & "' stroke-width='2.5'/>"
+			    & "<text x='720' y='22' font-family='Segoe UI' font-size='15' font-weight='700' fill='" & __cor & "' text-anchor='middle'>" & __acao & "</text>"
+			    & "<text x='720' y='38' font-family='Segoe UI' font-size='10.5' fill='" & __cor & "' text-anchor='middle'>" & SUBSTITUTE ( FORMAT ( __prob, "0.0%" ), "%", "%25" ) & " de chance de atraso" & "</text></g></g></g></g>"
+			    & "<rect x='140' y='272' width='12' height='12' rx='2' fill='%232D7A4C'/>" & "<text x='158' y='282' font-family='Segoe UI' font-size='11' font-weight='400' fill='%235A6473' text-anchor='start'>" & "Em dia" & "</text>" & "<rect x='270' y='272' width='12' height='12' rx='2' fill='%23D9A441'/>" & "<text x='288' y='282' font-family='Segoe UI' font-size='11' font-weight='400' fill='%235A6473' text-anchor='start'>" & "At&%23233; 15 dias" & "</text>" & "<rect x='400' y='272' width='12' height='12' rx='2' fill='%23B3261E'/>" & "<text x='418' y='282' font-family='Segoe UI' font-size='11' font-weight='400' fill='%235A6473' text-anchor='start'>" & "Mais de 15 dias" & "</text>" & "<rect x='530' y='272' width='12' height='12' rx='2' fill='%234A1410'/>" & "<text x='548' y='282' font-family='Segoe UI' font-size='11' font-weight='400' fill='%235A6473' text-anchor='start'>" & "N&%23227;o paga" & "</text>"
+			    & "</svg>" )
+		dataCategory: ImageUrl
+		displayFolder: 5 Ficha
+		lineageTag: 72de5b38-ad50-50e1-b141-12bcc11cc1e2
+
+	measure 'Unidades por Real' = MAX ( Parametros[Unidades por Real] )
+		formatString: 0.000
+		displayFolder: 6 Simuladores
+		lineageTag: 2a780d6f-eb66-5b66-9437-17e4aa7cc04c
+
+	measure 'Pct Cobrança' = SELECTEDVALUE ( PctCarteira[Pct], 0.10 )
+		formatString: 0%
+		displayFolder: 6 Simuladores
+		lineageTag: 3114f717-c202-5a71-87dc-19c08e933abe
+
+	measure 'Clientes Cobrados' = ROUND ( [Pct Cobrança] * CALCULATE ( [Clientes], ALL ( Clientes ) ), 0 )
+		formatString: #,0
+		displayFolder: 6 Simuladores
+		lineageTag: cbaf24f3-a9f8-522e-8646-86aa9ac328fc
+
+	/// Valor que de fato ficou em risco, entre os clientes do topo da fila até a capacidade escolhida.
+	measure 'Valor Alcançado' = VAR __n = [Clientes Cobrados] RETURN CALCULATE ( [Valor em Risco Real], ALL ( Clientes ), Clientes[Posição na Fila] <= __n )
+		formatString: #,0
+		displayFolder: 6 Simuladores
+		lineageTag: d2bbeada-204e-5362-8e17-ee6602053c58
+
+	measure '% Alcançado' = DIVIDE ( [Valor Alcançado], CALCULATE ( [Valor em Risco Real], ALL ( Clientes ) ) )
+		formatString: 0.0%
+		displayFolder: 6 Simuladores
+		lineageTag: 3fd5ed1e-5ead-51fa-8eeb-88ad636d4baa
+
+	/// Cofre com vazamento: quanto do valor em risco a cobrança alcança com a capacidade escolhida.
+	measure 'Cofre SVG' =
+			VAR __s = [% Alcançado]
+			VAR __k = ROUND ( __s * 10, 0 )
+			VAR __wA = INT ( 250 * __s )
+			VAR __wB = 250 - __wA
+			VAR __ok = [Valor Alcançado]
+			VAR __tot = CALCULATE ( [Valor em Risco Real], ALL ( Clientes ) )
+			RETURN
+			"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='586' height='200' viewBox='0 0 586 200' font-family='Segoe UI'>"
+			& "<rect x='14' y='26' width='146' height='146' rx='16' fill='%23F3F5F3' stroke='%231B2230' stroke-width='3'/>"
+			& "<circle cx='87' cy='99' r='42' fill='%23FFFFFF' stroke='%231B2230' stroke-width='3'/>"
+			& "<circle cx='87' cy='99' r='8' fill='%231B2230'/>"
+			& "<path d='M87 63 V77 M87 121 V135 M51 99 H65 M109 99 H123' stroke='%231B2230' stroke-width='3' stroke-linecap='round'/>"
+			& "<rect x='24' y='172' width='22' height='10' rx='2' fill='%231B2230'/><rect x='128' y='172' width='22' height='10' rx='2' fill='%231B2230'/>"
+			& "<path d='M160 74 L153 84 L161 92 L152 102 L160 112 L154 120' fill='none' stroke='%23B3261E' stroke-width='3' stroke-linejoin='round'/>"
+			& "<text x='87' y='18' font-family='Segoe UI' font-size='11' font-weight='400' fill='%235A6473' text-anchor='middle'>" & "caixa previsto" & "</text>"
+			& IF ( 0 < __k,
+			        "<circle cx='166' cy='96' r='5' fill='%230D6A68'><animateMotion path='M0,0 C50,0 90,-36 150,-36' dur='1800ms' begin='0ms' repeatCount='indefinite'/></circle>",
+			        "<circle cx='166' cy='96' r='5' fill='%23B3261E'><animateMotion path='M0,0 C50,0 90,24 150,24' dur='1800ms' begin='0ms' repeatCount='indefinite'/></circle>" ) & IF ( 1 < __k,
+			        "<circle cx='166' cy='96' r='5' fill='%230D6A68'><animateMotion path='M0,0 C50,0 90,-36 150,-36' dur='1800ms' begin='180ms' repeatCount='indefinite'/></circle>",
+			        "<circle cx='166' cy='96' r='5' fill='%23B3261E'><animateMotion path='M0,0 C50,0 90,24 150,24' dur='1800ms' begin='180ms' repeatCount='indefinite'/></circle>" ) & IF ( 2 < __k,
+			        "<circle cx='166' cy='96' r='5' fill='%230D6A68'><animateMotion path='M0,0 C50,0 90,-36 150,-36' dur='1800ms' begin='360ms' repeatCount='indefinite'/></circle>",
+			        "<circle cx='166' cy='96' r='5' fill='%23B3261E'><animateMotion path='M0,0 C50,0 90,24 150,24' dur='1800ms' begin='360ms' repeatCount='indefinite'/></circle>" ) & IF ( 3 < __k,
+			        "<circle cx='166' cy='96' r='5' fill='%230D6A68'><animateMotion path='M0,0 C50,0 90,-36 150,-36' dur='1800ms' begin='540ms' repeatCount='indefinite'/></circle>",
+			        "<circle cx='166' cy='96' r='5' fill='%23B3261E'><animateMotion path='M0,0 C50,0 90,24 150,24' dur='1800ms' begin='540ms' repeatCount='indefinite'/></circle>" ) & IF ( 4 < __k,
+			        "<circle cx='166' cy='96' r='5' fill='%230D6A68'><animateMotion path='M0,0 C50,0 90,-36 150,-36' dur='1800ms' begin='720ms' repeatCount='indefinite'/></circle>",
+			        "<circle cx='166' cy='96' r='5' fill='%23B3261E'><animateMotion path='M0,0 C50,0 90,24 150,24' dur='1800ms' begin='720ms' repeatCount='indefinite'/></circle>" ) & IF ( 5 < __k,
+			        "<circle cx='166' cy='96' r='5' fill='%230D6A68'><animateMotion path='M0,0 C50,0 90,-36 150,-36' dur='1800ms' begin='900ms' repeatCount='indefinite'/></circle>",
+			        "<circle cx='166' cy='96' r='5' fill='%23B3261E'><animateMotion path='M0,0 C50,0 90,24 150,24' dur='1800ms' begin='900ms' repeatCount='indefinite'/></circle>" ) & IF ( 6 < __k,
+			        "<circle cx='166' cy='96' r='5' fill='%230D6A68'><animateMotion path='M0,0 C50,0 90,-36 150,-36' dur='1800ms' begin='1080ms' repeatCount='indefinite'/></circle>",
+			        "<circle cx='166' cy='96' r='5' fill='%23B3261E'><animateMotion path='M0,0 C50,0 90,24 150,24' dur='1800ms' begin='1080ms' repeatCount='indefinite'/></circle>" ) & IF ( 7 < __k,
+			        "<circle cx='166' cy='96' r='5' fill='%230D6A68'><animateMotion path='M0,0 C50,0 90,-36 150,-36' dur='1800ms' begin='1260ms' repeatCount='indefinite'/></circle>",
+			        "<circle cx='166' cy='96' r='5' fill='%23B3261E'><animateMotion path='M0,0 C50,0 90,24 150,24' dur='1800ms' begin='1260ms' repeatCount='indefinite'/></circle>" ) & IF ( 8 < __k,
+			        "<circle cx='166' cy='96' r='5' fill='%230D6A68'><animateMotion path='M0,0 C50,0 90,-36 150,-36' dur='1800ms' begin='1440ms' repeatCount='indefinite'/></circle>",
+			        "<circle cx='166' cy='96' r='5' fill='%23B3261E'><animateMotion path='M0,0 C50,0 90,24 150,24' dur='1800ms' begin='1440ms' repeatCount='indefinite'/></circle>" ) & IF ( 9 < __k,
+			        "<circle cx='166' cy='96' r='5' fill='%230D6A68'><animateMotion path='M0,0 C50,0 90,-36 150,-36' dur='1800ms' begin='1620ms' repeatCount='indefinite'/></circle>",
+			        "<circle cx='166' cy='96' r='5' fill='%23B3261E'><animateMotion path='M0,0 C50,0 90,24 150,24' dur='1800ms' begin='1620ms' repeatCount='indefinite'/></circle>" )
+			& "<rect x='318' y='48' width='250' height='26' rx='4' fill='%23F3F5F3'/>"
+			& "<rect x='318' y='48' width='" & __wA & "' height='26' rx='4' fill='%230D6A68'/>"
+			& "<rect x='318' y='108' width='250' height='26' rx='4' fill='%23F3F5F3'/>"
+			& "<rect x='318' y='108' width='" & __wB & "' height='26' rx='4' fill='%23B3261E'/>"
+			& "<text x='318' y='40' font-family='Segoe UI' font-size='12' font-weight='600' fill='%231B2230' text-anchor='start'>" & "Alcan&%23231;ado pela cobran&%23231;a" & "</text>"
+			& "<text x='318' y='100' font-family='Segoe UI' font-size='12' font-weight='600' fill='%231B2230' text-anchor='start'>" & "Fora do alcance" & "</text>"
+			& "<text x='568' y='40' font-family='Segoe UI' font-size='12' font-weight='600' fill='%230D6A68' text-anchor='end'>" & SUBSTITUTE ( FORMAT ( __s, "0.0%" ), "%", "%25" ) & "  &%23183;  " & FORMAT ( __ok / 1E6, "#,0" ) & " mi" & "</text>"
+			& "<text x='568' y='100' font-family='Segoe UI' font-size='12' font-weight='600' fill='%23B3261E' text-anchor='end'>" & SUBSTITUTE ( FORMAT ( 1 - __s, "0.0%" ), "%", "%25" ) & "  &%23183;  " & FORMAT ( ( __tot - __ok ) / 1E6, "#,0" ) & " mi" & "</text>"
+			& "<text x='318' y='164' font-family='Segoe UI' font-size='11' font-weight='400' fill='%235A6473' text-anchor='start'>" & "Cobrando " & FORMAT ( [Clientes Cobrados], "#,0" ) & " clientes do topo da fila" & "</text>"
+			& "<text x='318' y='182' font-family='Segoe UI' font-size='11' font-weight='400' fill='%235A6473' text-anchor='start'>" & "Ficou em risco no ano seguinte: " & FORMAT ( __tot / 1E6, "#,0" ) & " mi" & "</text>"
+			& "</svg>"
+		dataCategory: ImageUrl
+		displayFolder: 6 Simuladores
+		lineageTag: 4caec765-801b-5065-959c-b56174cd7901
+
+	measure 'Premissa Valor' = SELECTEDVALUE ( PremissaValor[Valor], 0.10 )
+		formatString: 0%
+		displayFolder: 6 Simuladores
+		lineageTag: a275cd8e-1712-5c19-aa93-9acb4e092c5c
+
+	measure 'Premissa Efeito' = SELECTEDVALUE ( PremissaEfeito[Multiplicador], 1 )
+		formatString: 0.0
+		displayFolder: 6 Simuladores
+		lineageTag: 9deee1cb-6e6e-5bb0-8c91-d7f0cfb7449d
+
+	/// Clientes em cada ação quando a régua é recalculada com as premissas escolhidas.
+	measure 'Clientes no Cenário' =
+			VAR __g = [Premissa Valor]
+			VAR __m = [Premissa Efeito]
+			VAR __u = [Unidades por Real]
+			VAR __cL = 12 * 0.035 * __u
+			VAR __cC = 2 * 9000 / 630 * __u
+			VAR __cR = 3 * 9000 / 630 * __u
+			VAR __t = ADDCOLUMNS ( ALL ( Clientes ), "@ev", Clientes[Probabilidade] * Clientes[Valor Previsto] )
+			VAR __t2 = ADDCOLUMNS ( __t,
+			    "@nL", __g * 0.05 * __m * [@ev] - __cL,
+			    "@nC", __g * 0.15 * __m * [@ev] - __cC,
+			    "@nR", IF ( Clientes[Pode Renegociar] = 1, __g * 0.30 * 0.90 * __m * [@ev] - __cR, -1E18 ) )
+			VAR __t3 = ADDCOLUMNS ( __t2, "@best", MAX ( MAX ( [@nR], [@nC] ), [@nL] ) )
+			VAR __t4 = ADDCOLUMNS ( __t3, "@acao",
+			    IF ( [@best] <= 0, "Monitoramento", IF ( [@best] = [@nR], "Renegociação", IF ( [@best] = [@nC], "Contato", "Lembrete" ) ) ) )
+			RETURN COUNTROWS ( FILTER ( __t4, [@acao] = SELECTEDVALUE ( AcoesSim[Ação] ) ) ) + 0
+		formatString: #,0
+		displayFolder: 6 Simuladores
+		lineageTag: caa70c5a-26da-5c0a-9946-1866259f82d4
+
+	measure 'Clientes na Base' = CALCULATE ( COUNTROWS ( Clientes ), ALL ( Clientes ), Clientes[Ação] = SELECTEDVALUE ( AcoesSim[Ação] ) ) + 0
+		formatString: #,0
+		displayFolder: 6 Simuladores
+		lineageTag: 8d0bffcc-81f3-563f-968b-c2cdfaaffd90
+
+	measure 'Retorno no Cenário' =
+			VAR __g = [Premissa Valor]
+			VAR __m = [Premissa Efeito]
+			VAR __u = [Unidades por Real]
+			VAR __cL = 12 * 0.035 * __u
+			VAR __cC = 2 * 9000 / 630 * __u
+			VAR __cR = 3 * 9000 / 630 * __u
+			VAR __t = ADDCOLUMNS ( ALL ( Clientes ), "@ev", Clientes[Probabilidade] * Clientes[Valor Previsto] )
+			VAR __t2 = ADDCOLUMNS ( __t,
+			    "@nL", __g * 0.05 * __m * [@ev] - __cL,
+			    "@nC", __g * 0.15 * __m * [@ev] - __cC,
+			    "@nR", IF ( Clientes[Pode Renegociar] = 1, __g * 0.30 * 0.90 * __m * [@ev] - __cR, -1E18 ) )
+			VAR __t3 = ADDCOLUMNS ( __t2, "@best", MAX ( MAX ( [@nR], [@nC] ), [@nL] ) )
+			VAR __t4 = ADDCOLUMNS ( __t3, "@acao",
+			    IF ( [@best] <= 0, "Monitoramento", IF ( [@best] = [@nR], "Renegociação", IF ( [@best] = [@nC], "Contato", "Lembrete" ) ) ) )
+			RETURN SUMX ( __t4, MAX ( 0, [@best] ) )
+		formatString: #,0
+		displayFolder: 6 Simuladores
+		lineageTag: b8965dfa-0d7f-5773-9c71-1f7be484b383
+
+	/// Clientes em que a régua recalculada no painel, na premissa base, difere da gravada pelo notebook 04. Deve ser zero.
+	measure 'Divergências com o Notebook' =
+			VAR __g = 0.10
+			VAR __m = 1
+			VAR __u = [Unidades por Real]
+			VAR __cL = 12 * 0.035 * __u
+			VAR __cC = 2 * 9000 / 630 * __u
+			VAR __cR = 3 * 9000 / 630 * __u
+			VAR __t = ADDCOLUMNS ( ALL ( Clientes ), "@ev", Clientes[Probabilidade] * Clientes[Valor Previsto] )
+			VAR __t2 = ADDCOLUMNS ( __t,
+			    "@nL", __g * 0.05 * __m * [@ev] - __cL,
+			    "@nC", __g * 0.15 * __m * [@ev] - __cC,
+			    "@nR", IF ( Clientes[Pode Renegociar] = 1, __g * 0.30 * 0.90 * __m * [@ev] - __cR, -1E18 ) )
+			VAR __t3 = ADDCOLUMNS ( __t2, "@best", MAX ( MAX ( [@nR], [@nC] ), [@nL] ) )
+			VAR __t4 = ADDCOLUMNS ( __t3, "@acao",
+			    IF ( [@best] <= 0, "Monitoramento", IF ( [@best] = [@nR], "Renegociação", IF ( [@best] = [@nC], "Contato", "Lembrete" ) ) ) )
+			RETURN COUNTROWS ( FILTER ( __t4, [@acao] <> Clientes[Ação] ) ) + 0
+		formatString: #,0
+		displayFolder: 6 Simuladores
+		lineageTag: 1d14b543-0175-5d73-9619-ae99f2e1ef9e
+
+	measure 'Texto Simulador' =
+			VAR __ret = [Retorno no Cenário]
+			VAR __base = CALCULATE ( SUM ( Clientes[Retorno Esperado] ), ALL ( Clientes ) )
+			VAR __pes = CALCULATE ( [Clientes no Cenário], AcoesSim[Ação] = "Contato" ) + CALCULATE ( [Clientes no Cenário], AcoesSim[Ação] = "Renegociação" )
+			VAR __lem = DIVIDE ( CALCULATE ( [Clientes no Cenário], AcoesSim[Ação] = "Lembrete" ), CALCULATE ( [Clientes], ALL ( Clientes ) ) )
+			RETURN "Retorno esperado: " & FORMAT ( __ret / 1E6, "#,0.0" ) & " mi (base " & FORMAT ( __base / 1E6, "#,0.0" ) & " mi). " & "Contato pessoal: " & FORMAT ( __pes, "#,0" ) & " clientes. Lembrete: " & FORMAT ( __lem, "0%" ) & " da carteira."
+		displayFolder: 6 Simuladores
+		lineageTag: ad775a57-075a-53b7-a692-71c69ca4d52c
+
+	measure 'Texto Validação' = VAR __d = [Divergências com o Notebook] RETURN IF ( __d = 0, "Conferência: na premissa base, régua idêntica à do notebook (" & FORMAT ( CALCULATE ( [Clientes], ALL ( Clientes ) ), "#,0" ) & " clientes).", "Atenção: " & FORMAT ( __d, "#,0" ) & " clientes com ação diferente do notebook na premissa base." )
+		displayFolder: 6 Simuladores
+		lineageTag: 48de9999-53ff-5459-9469-0d3c754a47fb
+
+	measure 'Trilho Fundo SVG' =
+			"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1208' height='150' viewBox='0 0 1208 150' font-family='Segoe UI'>"
+			& "<line x1='60' y1='52' x2='1148' y2='52' stroke='%23DDE2DD' stroke-width='8' stroke-linecap='round'/>"
+			& "<line x1='60' y1='52' x2='1148' y2='52' stroke='%235A6473' stroke-width='1' stroke-dasharray='2 10'/>"
+			& "<circle cx='151' cy='52' r='3' fill='%235A6473'/><circle cx='453' cy='52' r='3' fill='%235A6473'/><circle cx='755' cy='52' r='3' fill='%235A6473'/><circle cx='1057' cy='52' r='3' fill='%235A6473'/>"
+			& "<circle cx='60' cy='52' r='6' fill='%230D6A68' opacity='0.85'><animate attributeName='cx' values='60;1148' dur='5s' repeatCount='indefinite'/><animate attributeName='opacity' values='0;0.9;0.9;0' keyTimes='0;0.1;0.9;1' dur='5s' repeatCount='indefinite'/></circle>"
+			& "<circle cx='60' cy='52' r='14' fill='none' stroke='%230D6A68' stroke-width='2' opacity='0'><animate attributeName='cx' values='60;1148' dur='5s' repeatCount='indefinite'/><animate attributeName='opacity' values='0;0.35;0.35;0' keyTimes='0;0.1;0.9;1' dur='5s' repeatCount='indefinite'/></circle>"
+			& "<text x='20' y='14' font-family='Segoe UI' font-size='11' font-weight='400' fill='%235A6473' text-anchor='start'>" & "mais leve" & "</text>"
+			& "<text x='1188' y='14' font-family='Segoe UI' font-size='11' font-weight='400' fill='%235A6473' text-anchor='end'>" & "mais intensa" & "</text>"
+			& "</svg>"
+		dataCategory: ImageUrl
+		displayFolder: 3 Cobrança
+		lineageTag: b7ace1fc-1a80-5bc1-a2cb-e2751be88a46
+
+	/// Estação da régua: círculo proporcional ao valor que de fato ficou em risco entre os clientes da ação.
+	measure 'Estação SVG' =
+			VAR __a = SELECTEDVALUE ( Clientes[Ação] )
+			VAR __n = [Clientes]
+			VAR __c = [% da Carteira]
+			VAR __v = [% do Valor em Risco Real]
+			VAR __t = [Taxa de Atraso Real]
+			VAR __r = INT ( 9 + 36 * SQRT ( __v ) )
+			VAR __cor = SWITCH ( __a, "Renegociação", "%238C2A1C", "Contato", "%23C4801C", "Lembrete", "%230D6A68", "Monitoramento", "%238A949E", "%238A949E" )
+			VAR __nome = SUBSTITUTE ( SUBSTITUTE ( __a, "ç", "&%23231;" ), "ã", "&%23227;" )
+			RETURN
+			"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='302' height='150' viewBox='0 0 302 150' font-family='Segoe UI'>"
+			& "<circle cx='151' cy='52' r='" & __r & "' fill='" & __cor & "' fill-opacity='0.16' stroke='" & __cor & "' stroke-width='2.5'>"
+			& "<animate attributeName='r' values='" & __r & ";" & ( __r + 4 ) & ";" & __r & "' dur='2600ms' repeatCount='indefinite'/></circle>"
+			& "<circle cx='151' cy='52' r='6' fill='" & __cor & "'/>"
+			& "<text x='151' y='114' font-size='15' font-weight='600' fill='%231B2230' text-anchor='middle'>" & __nome & "</text>"
+			& "<text x='151' y='131' font-size='11' fill='%235A6473' text-anchor='middle'>" & FORMAT ( __n, "#,0" ) & " clientes &%23183; " & SUBSTITUTE ( FORMAT ( __c, "0.0%" ), "%", "%25" ) & " da carteira" & "</text>"
+			& "<text x='151' y='147' font-size='11' font-weight='600' fill='" & __cor & "' text-anchor='middle'>" & SUBSTITUTE ( FORMAT ( __v, "0%" ), "%", "%25" ) & " do valor em risco &%23183; " & SUBSTITUTE ( FORMAT ( __t, "0%" ), "%", "%25" ) & " atrasaram" & "</text>"
+			& "</svg>"
+		dataCategory: ImageUrl
+		displayFolder: 3 Cobrança
+		lineageTag: 5bec232a-0e4e-53a7-913a-f7a5cc180cd4
+
+	/// Retorno esperado de cada ação para o cliente escolhido, com a ação da régua em destaque.
+	measure 'Porquê SVG' =
+			VAR __id = [Cliente Ficha]
+			VAR __ev = CALCULATE ( SUMX ( Clientes, Clientes[Probabilidade] * Clientes[Valor Previsto] ), REMOVEFILTERS ( Clientes ), Clientes[Cliente] = __id )
+			VAR __el = CALCULATE ( MAX ( Clientes[Pode Renegociar] ), REMOVEFILTERS ( Clientes ), Clientes[Cliente] = __id )
+			VAR __u = [Unidades por Real]
+			VAR __n0 = 0
+			VAR __nL = 0.10 * 0.05 * __ev - 12 * 0.035 * __u
+			VAR __nC = 0.10 * 0.15 * __ev - 2 * 9000 / 630 * __u
+			VAR __nR = IF ( __el = 1, 0.10 * 0.30 * 0.90 * __ev - 3 * 9000 / 630 * __u, -1E18 )
+			VAR __act = [Ficha Ação]
+			RETURN
+			"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='832' height='60' viewBox='0 0 832 60' font-family='Segoe UI'>"
+			& "<g>" & IF ( __act = "Monitoramento",
+			        "<rect x='1' y='1' width='200' height='58' rx='8' fill='%238A949E' fill-opacity='0.10' stroke='%238A949E' stroke-width='2'/>"
+			        & "<text x='190' y='20' font-size='10' font-weight='700' fill='%238A949E' text-anchor='end'>ESCOLHIDA</text>",
+			        "<rect x='1' y='1' width='200' height='58' rx='8' fill='%23F3F5F3'/>" )
+			    & "<text x='12' y='22' font-size='13' font-weight='600' fill='%231B2230'>Monitoramento</text>"
+			    & "<text x='12' y='44' font-size='11' fill='%235A6473'>" & "sem custo e sem efeito" & "</text></g>"
+			& "<g>" & IF ( __act = "Lembrete",
+			        "<rect x='209' y='1' width='200' height='58' rx='8' fill='%230D6A68' fill-opacity='0.10' stroke='%230D6A68' stroke-width='2'/>"
+			        & "<text x='398' y='20' font-size='10' font-weight='700' fill='%230D6A68' text-anchor='end'>ESCOLHIDA</text>",
+			        "<rect x='209' y='1' width='200' height='58' rx='8' fill='%23F3F5F3'/>" )
+			    & "<text x='220' y='22' font-size='13' font-weight='600' fill='%231B2230'>Lembrete</text>"
+			    & "<text x='220' y='44' font-size='11' fill='%235A6473'>" & IF ( __nL <= -1E17, "sem direito a renegociar", IF ( __nL <= 0, "n&%23227;o se paga (" & FORMAT ( __nL, "#,0" ) & ")", "retorno de " & FORMAT ( __nL, "#,0" ) ) ) & "</text></g>"
+			& "<g>" & IF ( __act = "Contato",
+			        "<rect x='417' y='1' width='200' height='58' rx='8' fill='%23C4801C' fill-opacity='0.10' stroke='%23C4801C' stroke-width='2'/>"
+			        & "<text x='606' y='20' font-size='10' font-weight='700' fill='%23C4801C' text-anchor='end'>ESCOLHIDA</text>",
+			        "<rect x='417' y='1' width='200' height='58' rx='8' fill='%23F3F5F3'/>" )
+			    & "<text x='428' y='22' font-size='13' font-weight='600' fill='%231B2230'>Contato</text>"
+			    & "<text x='428' y='44' font-size='11' fill='%235A6473'>" & IF ( __nC <= -1E17, "sem direito a renegociar", IF ( __nC <= 0, "n&%23227;o se paga (" & FORMAT ( __nC, "#,0" ) & ")", "retorno de " & FORMAT ( __nC, "#,0" ) ) ) & "</text></g>"
+			& "<g>" & IF ( __act = "Renegociação",
+			        "<rect x='625' y='1' width='200' height='58' rx='8' fill='%238C2A1C' fill-opacity='0.10' stroke='%238C2A1C' stroke-width='2'/>"
+			        & "<text x='814' y='20' font-size='10' font-weight='700' fill='%238C2A1C' text-anchor='end'>ESCOLHIDA</text>",
+			        "<rect x='625' y='1' width='200' height='58' rx='8' fill='%23F3F5F3'/>" )
+			    & "<text x='636' y='22' font-size='13' font-weight='600' fill='%231B2230'>Renegocia&%23231;&%23227;o</text>"
+			    & "<text x='636' y='44' font-size='11' fill='%235A6473'>" & IF ( __nR <= -1E17, "sem direito a renegociar", IF ( __nR <= 0, "n&%23227;o se paga (" & FORMAT ( __nR, "#,0" ) & ")", "retorno de " & FORMAT ( __nR, "#,0" ) ) ) & "</text></g>"
+			& "</svg>"
+		dataCategory: ImageUrl
+		displayFolder: 5 Ficha
+		lineageTag: d49924c1-a7f2-5f9a-927b-70af24f5fa1d
+
+	column Aux
+		dataType: string
+		isHidden
+		lineageTag: cbe87b83-fe73-5e55-92a8-9ee35d19575a
+		summarizeBy: none
+		sourceColumn: Aux
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Medidas = m
+		mode: import
+		source =
+				let
+				    Fonte = #table(type table [Aux = text], {})
+				in
+				    Fonte
+
+	annotation PBI_ResultType = Table

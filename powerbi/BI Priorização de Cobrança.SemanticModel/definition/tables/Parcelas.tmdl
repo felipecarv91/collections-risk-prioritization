@@ -1,0 +1,157 @@
+/// Uma parcela por linha: contratos existentes no corte, com vencimento no ano antes e no ano depois do corte (dias -730 a -15).
+table Parcelas
+	lineageTag: dbf49315-0440-5ce9-b9c6-b7761a7559e2
+
+	column Cliente
+		dataType: int64
+		formatString: 0
+		isHidden
+		lineageTag: 4b229ba3-a3f3-58c9-843a-7f230218b332
+		summarizeBy: none
+		sourceColumn: Cliente
+
+		annotation SummarizationSetBy = Automatic
+
+	column Contrato
+		dataType: int64
+		formatString: 0
+		lineageTag: 73b5bec1-0253-5cf0-993d-573304ebeba9
+		summarizeBy: none
+		sourceColumn: Contrato
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Nº da Parcela'
+		dataType: int64
+		formatString: 0
+		lineageTag: ab86aadd-1ca4-5200-b1f5-27f399d811c0
+		summarizeBy: none
+		sourceColumn: Nº da Parcela
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Tipo de Contrato'
+		dataType: string
+		lineageTag: bebf3b98-5c5c-5805-8fe2-5ebd6c262ea4
+		summarizeBy: none
+		sourceColumn: Tipo de Contrato
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Dia do Vencimento'
+		dataType: int64
+		formatString: 0
+		lineageTag: e5107f9a-868f-5ecc-8a70-cad6519da79f
+		summarizeBy: none
+		sourceColumn: Dia do Vencimento
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Valor Devido'
+		dataType: double
+		formatString: #,0
+		lineageTag: 6d1d9f7a-1c4a-5ffc-b9cd-8652b7198e2b
+		summarizeBy: none
+		sourceColumn: Valor Devido
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Dias de Atraso'
+		dataType: int64
+		formatString: 0
+		lineageTag: 08b28b68-ae6d-5337-b447-22b9c7f3d008
+		summarizeBy: none
+		sourceColumn: Dias de Atraso
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Faixa de Atraso'
+		dataType: string
+		lineageTag: a8794b0b-4e97-5618-b0af-90c5e3563ac3
+		summarizeBy: none
+		sourceColumn: Faixa de Atraso
+		sortByColumn: 'Ordem Faixa'
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Ordem Faixa'
+		dataType: int64
+		formatString: 0
+		isHidden
+		lineageTag: 4a5391d5-652d-55ad-b38b-7aaa5bc994f9
+		summarizeBy: none
+		sourceColumn: Ordem Faixa
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Período'
+		dataType: string
+		lineageTag: a5fea4ff-ba2f-5cd0-93de-77492adb12ad
+		summarizeBy: none
+		sourceColumn: Período
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Coluna Carnê'
+		dataType: int64
+		formatString: 0
+		isHidden
+		lineageTag: e2d2b984-9197-5923-98c2-288b14e1baf8
+		summarizeBy: none
+		sourceColumn: Coluna Carnê
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Linha Carnê'
+		dataType: int64
+		formatString: 0
+		isHidden
+		lineageTag: 9bf8bba3-6e69-5f37-b875-ce21a3561d25
+		summarizeBy: none
+		sourceColumn: Linha Carnê
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Situação'
+		dataType: string
+		lineageTag: b3230a95-2e49-580d-8bf4-cd618aa43161
+		summarizeBy: none
+		sourceColumn: Situação
+		sortByColumn: 'Ordem Situação'
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Ordem Situação'
+		dataType: int64
+		formatString: 0
+		isHidden
+		lineageTag: 04195f00-723b-5455-a509-1fedc5a367cb
+		summarizeBy: none
+		sourceColumn: Ordem Situação
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Mês'
+		dataType: string
+		lineageTag: 3970bb05-06e6-5a51-be04-e4b4a2646203
+		summarizeBy: none
+		sourceColumn: Mês
+		sortByColumn: 'Coluna Carnê'
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Parcelas = m
+		mode: import
+		source =
+				let
+				    Fonte = Sql.Database("localhost", "collections_risk"),
+				    Dados = Fonte{[Schema = "analytics", Item = "pbi_parcela"]}[Data],
+				    Colunas = Table.SelectColumns(Dados, {"client_id", "contract_id", "installment_seq", "contract_type", "due_day", "amount_due", "days_late", "aging_bucket", "aging_order", "period", "carne_col", "carne_row", "payment_status", "payment_status_order"}),
+				    Nomes = Table.RenameColumns(Colunas, {{"client_id", "Cliente"}, {"contract_id", "Contrato"}, {"installment_seq", "Nº da Parcela"}, {"contract_type", "Tipo de Contrato"}, {"due_day", "Dia do Vencimento"}, {"amount_due", "Valor Devido"}, {"days_late", "Dias de Atraso"}, {"aging_bucket", "Faixa de Atraso"}, {"aging_order", "Ordem Faixa"}, {"period", "Período"}, {"carne_col", "Coluna Carnê"}, {"carne_row", "Linha Carnê"}, {"payment_status", "Situação"}, {"payment_status_order", "Ordem Situação"}}),
+				    Tipos = Table.TransformColumnTypes(Nomes, {{"Cliente", Int64.Type}, {"Contrato", Int64.Type}, {"Nº da Parcela", Int64.Type}, {"Tipo de Contrato", type text}, {"Dia do Vencimento", Int64.Type}, {"Valor Devido", type number}, {"Dias de Atraso", Int64.Type}, {"Faixa de Atraso", type text}, {"Ordem Faixa", Int64.Type}, {"Período", type text}, {"Coluna Carnê", Int64.Type}, {"Linha Carnê", Int64.Type}, {"Situação", type text}, {"Ordem Situação", Int64.Type}}),
+				    Tipo = Table.ReplaceValue(Table.ReplaceValue(Tipos, "Cash loans", "Empréstimo em dinheiro", Replacer.ReplaceValue, {"Tipo de Contrato"}), "Consumer loans", "Compra parcelada", Replacer.ReplaceValue, {"Tipo de Contrato"}),
+				    Mes = Table.AddColumn(Tipo, "Mês", each if [Coluna Carnê] < 12 then "-" & Text.From(12 - [Coluna Carnê]) else "+" & Text.From([Coluna Carnê] - 11), type text)
+				in
+				    Mes
+
+	annotation PBI_ResultType = Table

@@ -1,0 +1,37 @@
+/// Parâmetros da régua (parcela média e conversão de reais para a moeda da base), os mesmos do notebook 04.
+table Parametros
+	lineageTag: d4c80cbc-a339-5bb3-9a90-8a960b912d21
+
+	column 'Parcela Média'
+		dataType: double
+		formatString: #,0
+		isHidden
+		lineageTag: 71f76031-8fab-57d8-9248-c4dbadd65012
+		summarizeBy: none
+		sourceColumn: Parcela Média
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Unidades por Real'
+		dataType: double
+		formatString: 0.000
+		isHidden
+		lineageTag: ff25b64e-331a-5b6e-a810-f2fa966c22b6
+		summarizeBy: none
+		sourceColumn: Unidades por Real
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Parametros = m
+		mode: import
+		source =
+				let
+				    Fonte = Sql.Database("localhost", "collections_risk"),
+				    Dados = Fonte{[Schema = "analytics", Item = "pbi_parametros"]}[Data],
+				    Colunas = Table.SelectColumns(Dados, {"parcela_media", "unidades_por_real"}),
+				    Nomes = Table.RenameColumns(Colunas, {{"parcela_media", "Parcela Média"}, {"unidades_por_real", "Unidades por Real"}}),
+				    Tipos = Table.TransformColumnTypes(Nomes, {{"Parcela Média", type number}, {"Unidades por Real", type number}})
+				in
+				    Tipos
+
+	annotation PBI_ResultType = Table

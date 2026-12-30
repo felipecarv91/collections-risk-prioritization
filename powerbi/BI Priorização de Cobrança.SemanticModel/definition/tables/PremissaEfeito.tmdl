@@ -1,0 +1,42 @@
+/// Efeito das ações sobre a chance de atraso, em relação ao cenário base (simulador da régua).
+table PremissaEfeito
+	lineageTag: 5eb40f07-5bdb-54cf-97e6-8d1ca07fb970
+
+	column Multiplicador
+		dataType: double
+		formatString: 0.0
+		isHidden
+		lineageTag: d7722299-2613-5077-aa83-594d760fc357
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Multiplicador]
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Rótulo'
+		dataType: string
+		lineageTag: 60a4af12-d950-5a56-8489-d685ed863147
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Rótulo]
+		sortByColumn: Ordem
+
+		annotation SummarizationSetBy = Automatic
+
+	column Ordem
+		dataType: int64
+		formatString: 0
+		isHidden
+		lineageTag: 3ca9a4aa-56ee-56df-b549-6b11bfbbde37
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Ordem]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition PremissaEfeito = calculated
+		mode: import
+		source =
+				DATATABLE ( "Multiplicador", DOUBLE, "Rótulo", STRING, "Ordem", INTEGER, { { 0.5, "Metade", 1 }, { 1, "Base", 2 }, { 2, "Dobro", 3 } } )
+
+	annotation PBI_Id = fc39aa2a3a635328805b8664d6238bdb

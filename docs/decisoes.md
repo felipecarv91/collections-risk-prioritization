@@ -215,7 +215,7 @@ Renegociação continua só para quem teve atraso acima de 30 dias nos 6 meses a
 **Regra:** o `run_pipeline.py` passou a parar no primeiro problema, em três pontos:
 - **Antes do modelo**, `sql/07_quality_checks.sql` confere regras que precisam valer sempre (tipo "bloqueia"): cada parcela da raw vira exatamente uma linha na staging, nenhuma parcela sem contrato, nenhum código 365243 sobrando, as três datas de corte presentes, alvos em 0 e 1 (e o de 30 dias nunca sem o de 15), percentuais entre 0 e 1, nenhum valor negativo e a `client_base` igual ao corte -365. Números conhecidos da base, como as 1.152 parcelas sem pagamento e os 80 clientes sem valor previsto, aparecem como "alerta", sem parar o projeto.
 - **Antes dos notebooks**, os testes automáticos de `tests/` (pytest) conferem as funções de `src/`: preparação das variáveis, métricas de captura, curva de ganho, PSI e a regra de decisão da régua.
-- **No fim**, `sql/08_output_checks.sql` confere as tabelas do Power BI: um score e uma ação para cada cliente, probabilidades e decis nos intervalos certos, valor esperado em risco igual a probabilidade × valor previsto, posições da fila sem repetição, renegociação só para quem tem direito e monitoramento sem retorno esperado.
+- **No fim**, `sql/08_output_checks.sql` confere as tabelas do Power BI: um score e uma ação para cada cliente, probabilidades e decis nos intervalos certos, valor esperado em risco igual a probabilidade × valor previsto, posições da fila sem repetição, renegociação só para quem tem direito e monitoramento sem retorno esperado. Depois do painel, passou a conferir também as views do script 09 (ver item 26).
 
 **Lógica da régua fora do notebook:** custos, efeitos, ponto de equilíbrio e a escolha da ação de cada cliente foram para `src/strategy.py`, onde são testados. O notebook 04 só chama as funções.
 
@@ -223,3 +223,25 @@ Renegociação continua só para quem teve atraso acima de 30 dias nos 6 meses a
 
 **Resultado:** na execução com os dados reais, as 11 regras do script 07, as 9 do script 08 e os 27 testes passaram, e os números do projeto ficaram iguais aos da execução anterior.
 
+## 26. Painel no Power BI
+
+**Problema:** o painel precisava contar a mesma história dos notebooks para quem não vai abrir código: quanto está em risco, para onde vai cada cliente, por que o modelo merece confiança e como é um cliente de perto.
+
+**Regra:** cinco páginas, cada uma com uma pergunta no título.
+- **Fonte:** duas views em `sql/09_powerbi_views.sql`, criadas depois dos notebooks. `analytics.pbi_cliente` junta, numa linha por cliente, a carteira do corte -365, o score, a ação da régua e o resultado real. `analytics.pbi_parcela` traz as parcelas dos contratos que já existiam no corte, com vencimento no ano antes e no ano depois. O Power BI só lê; nenhuma regra de negócio é recalculada no DAX.
+- **Regra simples em decis:** a view calcula o decil da regra manual (% de atraso recente) para a página do modelo comparar as duas filas lado a lado, do mesmo jeito que no notebook.
+- **Régua como trilho:** as quatro ações aparecem como estações, da mais leve à mais intensa, com o círculo proporcional ao valor que ficou em risco. A fila completa vem logo abaixo, filtrável por ação.
+- **Ficha como carnê:** cada parcela é um canhoto colorido pela forma de pagamento (em dia, até 15 dias, mais de 15 dias, não paga), com 12 colunas antes e 12 depois do corte. As colunas foram desenhadas para o corte cair exatamente entre elas. A ação recomendada aparece como um carimbo, com a chance de atraso.
+- **Ordem da parcela:** a numeração da base tem saltos (parcelas 101, 104 no meio de uma sequência de 1 a 20), então o carnê mostra a ordem da parcela no contrato pela data de vencimento.
+- **Formato:** o projeto fica no repositório em PBIP, que guarda o modelo (TMDL) e o relatório (JSON) como texto, sem os dados. O arquivo .pbix, que carrega os dados, não vai para o GitHub, pelas regras da base.
+
+**Partes interativas, com função:** cada animação responde a uma pergunta de gestão, em vez de só enfeitar.
+- **Cofre com vazamento:** quanto do valor em risco a cobrança alcança conforme a capacidade da equipe (5% a 50% da carteira, do topo da fila). Usa a mesma fila do notebook e chega aos mesmos números (54,7% com 10%, 81,5% com 30%).
+- **Simulador de premissas:** a régua é recalculada cliente a cliente no DAX, com os custos e efeitos de `src/strategy.py` e a parcela média da view `analytics.pbi_parametros`, para três valores de cada real no prazo e três níveis de efeito. É a forma de mostrar, dentro do painel, a sensibilidade que o notebook 04 mede. Uma medida confere que, na premissa base, a ação recalculada é igual à gravada pelo notebook para todos os clientes; o resultado aparece no próprio painel.
+- **Estações clicáveis:** a régua é um segmentador com o desenho de cada estação, então clicar numa ação filtra a fila.
+- **Carnê vivo e o porquê:** os canhotos aparecem na ordem do tempo e o carimbo entra no fim; embaixo, o retorno esperado das quatro ações para o cliente mostra por que a régua escolheu aquela.
+- As animações são SVG gerados por medidas DAX. No PDF e nos prints aparecem paradas.
+
+**Alternativa considerada:** importar as tabelas do banco e montar as junções no Power BI. Descartada para manter uma só fonte das regras: se a régua muda, a view muda junto e o painel acompanha sem retrabalho.
+
+**Checagens:** o script 08 passou a conferir que a view de clientes tem exatamente a carteira e que nenhuma parcela cai fora das 24 colunas do carnê ou do lado errado do corte. Parcelas do mesmo contrato que dividem uma coluna (24.812, 0,9% do total, quando dois vencimentos caem no mesmo mês) aparecem como alerta.

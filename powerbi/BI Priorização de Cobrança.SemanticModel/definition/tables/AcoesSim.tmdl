@@ -1,0 +1,31 @@
+/// As quatro ações da régua, para a tabela do simulador.
+table AcoesSim
+	lineageTag: 8c982e9c-bad0-53f7-8a27-d9e834290c1e
+
+	column 'Ação'
+		dataType: string
+		lineageTag: bba583a2-732a-53b3-8ba3-cc242a306c4f
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Ação]
+		sortByColumn: Ordem
+
+		annotation SummarizationSetBy = Automatic
+
+	column Ordem
+		dataType: int64
+		formatString: 0
+		isHidden
+		lineageTag: 63073abe-e9ca-53e8-8c9a-5708408be0a2
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Ordem]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition AcoesSim = calculated
+		mode: import
+		source =
+				DATATABLE ( "Ação", STRING, "Ordem", INTEGER, { { "Renegociação", 1 }, { "Contato", 2 }, { "Lembrete", 3 }, { "Monitoramento", 4 } } )
+
+	annotation PBI_Id = 9233ad82157c5e6f83e4ae54c3ffa144

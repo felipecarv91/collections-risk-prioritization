@@ -4,7 +4,7 @@ Numa carteira de crédito parcelado ao consumidor, quanto do caixa previsto est�
 
 O projeto responde a essas duas perguntas com SQL Server, Python e Power BI, usando o histórico de pagamento parcela a parcela da base pública Home Credit. O resultado é uma régua de cobrança com quatro ações (renegociação, contato, lembrete e monitoramento): cada cliente recebe a ação que mais devolve depois de pagar o custo dela, com probabilidades de um modelo treinado só com o ano anterior, e a régua é avaliada contra o que de fato aconteceu com cada cliente.
 
-**Status:** análise, modelo, régua e testes concluídos; painel do Power BI em construção.
+**Status:** análise, modelo, régua, testes e painel do Power BI concluídos.
 
 ## Principais resultados
 
@@ -115,13 +115,39 @@ Os valores da base estão numa moeda não informada, então os custos são conve
 
 Os efeitos das ações não puderam ser medidos nesta base, então a régua foi testada em três cenários e com cada premissa pela metade e em dobro. O contato pessoal nunca passa de 0,8% da carteira, e a régua por retorno fica acima dos cortes fixos em todos os cenários. O que mais muda o resultado é o valor de cada real no prazo e o efeito e o custo do lembrete, que decidem se ele vai para 12% ou para 50% da carteira.
 
+## Painel no Power BI
+
+O painel tem cinco páginas, cada uma respondendo a uma pergunta, e lê três views do SQL Server (`sql/09_powerbi_views.sql`): uma linha por cliente, com score, ação e resultado real, uma linha por parcela, com o ano antes e o ano depois do corte, e os parâmetros da régua.
+
+| Página | Pergunta |
+| --- | --- |
+| Visão executiva | Quanto do caixa previsto está em risco e quanto dele a cobrança alcança com a equipe que existe |
+| Comportamento | O que o histórico de parcelas mostra antes do corte e como isso se liga ao atraso seguinte |
+| Régua de cobrança | Qual ação cada cliente recebe, quanto do valor em risco ela cobre e o que muda se as premissas estiverem erradas |
+| Modelo | Quantos atrasos a fila alcança, comparada à regra simples, e se as probabilidades estão calibradas |
+| Ficha do cliente | O carnê de um cliente: o que o modelo viu antes do corte, o que aconteceu depois e por que ele recebeu aquela ação |
+
+Três partes do painel são interativas e fazem conta, não só desenham:
+
+- **Cofre com vazamento (Visão executiva):** escolhendo quanto da carteira a equipe consegue cobrar, do topo da fila para baixo, o painel mostra quanto do valor que ficou em risco ela alcança. Com 10% da carteira, 54,7%; com 30%, 81,5%, os mesmos números do notebook.
+- **Régua como linha de metrô (Régua de cobrança):** cada estação é uma ação, com o círculo do tamanho do valor em risco que ela cobre, e clicar numa estação filtra a fila. Ao lado, um simulador recalcula a régua cliente a cliente no DAX quando o valor de cada real no prazo ou o efeito das ações mudam. Na premissa base, a régua do painel é idêntica à do notebook nos 156.333 clientes, e o painel mostra essa conferência.
+- **Carnê vivo (Ficha do cliente):** os canhotos aparecem mês a mês, o carimbo da ação entra no fim e, embaixo, o retorno esperado de cada uma das quatro ações para aquele cliente explica a escolha.
+
+![Visão executiva](powerbi/prints/01_visao_executiva.png)
+
+![Régua de cobrança](powerbi/prints/03_regua_de_cobranca.png)
+
+![Ficha do cliente](powerbi/prints/05_ficha_do_cliente.png)
+
+As outras páginas estão em [`powerbi/prints/`](powerbi/prints/). O projeto do painel está em `powerbi/` no formato PBIP (modelo em TMDL e relatório em JSON), que guarda só a estrutura, sem os dados.
+
 ## Qualidade e testes
 
 O `run_pipeline.py` para no primeiro problema, antes de qualquer resultado ser gravado com dados errados:
 
 - **Checagens no SQL antes do modelo** (`sql/07_quality_checks.sql`): cada parcela da camada raw vira exatamente uma linha na staging, nenhuma parcela fica sem contrato, as três datas de corte existem, os alvos e percentuais estão nos intervalos certos, não há valores negativos e a `client_base` bate com o corte -365. Números conhecidos da base (parcelas sem pagamento, clientes sem valor previsto) aparecem como alerta a cada execução.
 - **Testes automáticos** (`tests/`, 27 testes com pytest): preparação das variáveis, métricas de captura, curva de ganho, PSI e a regra de decisão da régua, com casos de borda (empates, valores vazios, cliente sem direito a renegociação).
-- **Checagens das tabelas do Power BI** (`sql/08_output_checks.sql`): todo cliente tem score e ação, probabilidades e decis nos intervalos certos, valor esperado em risco igual a probabilidade × valor, fila sem posições repetidas e renegociação só para quem tem direito.
+- **Checagens das tabelas do Power BI** (`sql/08_output_checks.sql`): todo cliente tem score e ação, probabilidades e decis nos intervalos certos, valor esperado em risco igual a probabilidade × valor, fila sem posições repetidas, renegociação só para quem tem direito e as views do painel com um cliente por linha e cada parcela na coluna certa do carnê.
 
 ## Limitações
 
@@ -135,7 +161,7 @@ O `run_pipeline.py` para no primeiro problema, antes de qualquer resultado ser g
 ## Estrutura
 
 ```
-sql/                  banco collections_risk, em três camadas (raw, staging, analytics), e checagens de qualidade (07 e 08)
+sql/                  banco collections_risk, em três camadas (raw, staging, analytics), checagens de qualidade (07 e 08) e views do painel (09)
   exploration/        consultas que embasaram as regras, com os resultados comentados
 src/
   db.py               conexão com o SQL Server, leitura e gravação de tabelas
@@ -149,7 +175,8 @@ notebooks/
   02_modelo           escolha no treino, teste no ano seguinte, calibração e scores da carteira atual
   03_validacao_no_tempo  o teste repetido em outro ano, validação comum x no tempo, estabilidade e calibração
   04_regua_de_cobranca  fila por valor esperado e ação de cada cliente por custo e retorno
-run_pipeline.py       executa o projeto inteiro em ordem: SQL, checagens, testes e notebooks
+powerbi/              projeto do painel em PBIP (modelo e relatório, sem dados) e prints das páginas
+run_pipeline.py       executa o projeto inteiro em ordem: SQL, checagens, testes, notebooks e views do painel
 docs/
   decisoes.md         decisões do projeto, com alternativas e motivos
   dicionario_de_dados.md  tabelas e colunas, da base original às tabelas do Power BI
@@ -165,11 +192,13 @@ docs/
    conda env create -f environment.yml
    conda activate collections-risk
    ```
-3. Rode o projeto inteiro com um comando: cria o banco, carrega os CSVs (cerca de 15 minutos), roda os scripts SQL de 03 a 06, que terminam com consultas de conferência impressas no terminal, as checagens de qualidade e os testes, e executa os notebooks em ordem:
+3. Rode o projeto inteiro com um comando: cria o banco, carrega os CSVs (cerca de 15 minutos), roda os scripts SQL de 03 a 06, que terminam com consultas de conferência impressas no terminal, as checagens de qualidade e os testes, executa os notebooks em ordem e cria as views do painel:
    ```bash
    python run_pipeline.py
    ```
    Depois da primeira carga, `python run_pipeline.py --skip-load` refaz só as transformações e os notebooks (cerca de 4 minutos).
+
+4. Abra `powerbi/BI Priorização de Cobrança.pbip` no Power BI Desktop e clique em **Atualizar**. A conexão é com `localhost`, banco `collections_risk`, pelo login do Windows.
 
 Para rodar etapa por etapa, os scripts SQL também podem ser executados no SSMS ou com `sqlcmd -S localhost -E -C -i <arquivo>`, a carga com `python src/load_raw.py`, os testes com `python -m pytest tests` e os notebooks no `jupyter lab`.
 

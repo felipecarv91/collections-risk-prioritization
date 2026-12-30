@@ -1,0 +1,80 @@
+{
+  "name": "Cobranca",
+  "dataColors": [
+    "#0D6A68",
+    "#C4801C",
+    "#B9C2BC",
+    "#B3261E",
+    "#2D7A4C",
+    "#7FB3B1",
+    "#8A949E",
+    "#8C2A1C"
+  ],
+  "background": "#FFFFFF",
+  "foreground": "#1B2230",
+  "tableAccent": "#0D6A68",
+  "good": "#2D7A4C",
+  "neutral": "#C4801C",
+  "bad": "#B3261E",
+  "textClasses": {
+    "callout": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 24,
+      "color": "#1B2230"
+    },
+    "title": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 11,
+      "color": "#1B2230"
+    },
+    "header": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 10,
+      "color": "#1B2230"
+    },
+    "label": {
+      "fontFace": "Segoe UI",
+      "fontSize": 9,
+      "color": "#5A6473"
+    }
+  },
+  "visualStyles": {
+    "*": {
+      "*": {
+        "background": [
+          {
+            "show": false
+          }
+        ],
+        "border": [
+          {
+            "show": false
+          }
+        ],
+        "dropShadow": [
+          {
+            "show": false
+          }
+        ],
+        "title": [
+          {
+            "show": false
+          }
+        ],
+        "visualHeader": [
+          {
+            "show": false
+          }
+        ],
+        "padding": [
+          {
+            "top": 0,
+            "bottom": 0,
+            "left": 0,
+            "right": 0
+          }
+        ]
+      }
+    }
+  }
+}

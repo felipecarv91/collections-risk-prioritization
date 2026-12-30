@@ -1,0 +1,42 @@
+/// Quanto da carteira a equipe cobra, do topo da fila para baixo (simulador da Visão executiva).
+table PctCarteira
+	lineageTag: 72412136-e289-5b7e-b5d6-78b1ef682d09
+
+	column Pct
+		dataType: double
+		formatString: 0%
+		isHidden
+		lineageTag: 80f35e6c-9526-58cd-86fd-804a9e090629
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Pct]
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Rótulo'
+		dataType: string
+		lineageTag: d869490d-d208-550e-a946-a236a846f4f2
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Rótulo]
+		sortByColumn: Ordem
+
+		annotation SummarizationSetBy = Automatic
+
+	column Ordem
+		dataType: int64
+		formatString: 0
+		isHidden
+		lineageTag: 2a24f379-69eb-54a7-95f3-b8522a9c837b
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Ordem]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition PctCarteira = calculated
+		mode: import
+		source =
+				DATATABLE ( "Pct", DOUBLE, "Rótulo", STRING, "Ordem", INTEGER, { { 0.05, "5%", 1 }, { 0.1, "10%", 2 }, { 0.2, "20%", 3 }, { 0.3, "30%", 4 }, { 0.5, "50%", 5 } } )
+
+	annotation PBI_Id = d740cd5a39cd58d1896e0d65d461cbce

@@ -1,0 +1,3 @@
+relationship 143b9047-eb4b-550b-b5a3-be020c50490c
+	fromColumn: Parcelas.Cliente
+	toColumn: Clientes.Cliente
