@@ -245,3 +245,25 @@ Renegociação continua só para quem teve atraso acima de 30 dias nos 6 meses a
 **Alternativa considerada:** importar as tabelas do banco e montar as junções no Power BI. Descartada para manter uma só fonte das regras: se a régua muda, a view muda junto e o painel acompanha sem retrabalho.
 
 **Checagens:** o script 08 passou a conferir que a view de clientes tem exatamente a carteira e que nenhuma parcela cai fora das 24 colunas do carnê ou do lado errado do corte. Parcelas do mesmo contrato que dividem uma coluna (24.812, 0,9% do total, quando dois vencimentos caem no mesmo mês) aparecem como alerta.
+
+## 27. Plano do teste A/B
+
+**Problema:** a régua depende de três efeitos que vêm de estudos de outros países, e a sensibilidade do item 24 mostrou que eles mudam o resultado. Antes de virar regra, a régua precisa de um teste que os meça na própria carteira, e o teste precisa caber nela.
+
+**Regra:** três testes, cada um onde a régua decide (plano completo em `docs/teste_ab.md`, números do notebook 05).
+- **Lembrete contra nenhuma mensagem,** com controle de 20% dos clientes do lembrete. É a ação que mais clientes recebe e a que mais muda a régua com a premissa.
+- **Contato contra lembrete,** entre os clientes com valor esperado em risco acima da metade do ponto de equilíbrio do contato (1.596). Mede o efeito além do lembrete exatamente onde a régua escolhe entre os dois.
+- **Renegociação contra contato,** entre os elegíveis acima de um quarto do ponto de equilíbrio (465).
+- **Métrica de decisão:** % de parcelas pagas com atraso por cliente no ano. **Métrica de confirmação:** taxa de atraso acima de 15 dias, o alvo.
+- **Decisão definida antes:** o efeito medido substitui a premissa e a régua é recalculada; para o lembrete, o intervalo de 95% comparado ao ponto de equilíbrio (1,8%) decide entre manter, suspender ou somar outro ciclo.
+
+**Por que a métrica contínua:** o alvo é raro no grupo do lembrete (3,2%). Para enxergar o efeito de 5% por ele, seriam 185 mil clientes por grupo, 8 vezes o grupo de um ano. O % de parcelas atrasadas varia por cliente em vez de ser sim ou não, e enxerga 4,9% com um controle de 9.066 clientes.
+
+**Por que 20% de controle:** 50% enxergaria 3,9%, mas deixaria o dobro e meio de clientes sem uma ação que, pela premissa, se paga (832 mil contra 333 mil em retorno esperado). Com 10%, o menor efeito detectável sobe para 6,5%, acima da premissa.
+
+**Alternativas consideradas:**
+- **Testar o contato só entre os 145 clientes que já o recebem:** com metade para cada lado, só um efeito de 74% ou mais apareceria pela taxa de atraso. Além disso, responderia a uma pergunta menos útil do que "a partir de que valor vale ligar".
+- **Decidir pela taxa de atraso acima de 15 dias:** exigiria anos de teste. Fica como confirmação, e com dois ciclos somados passa a ser medida diretamente.
+- **Teste sequencial, com leituras mensais:** permitiria parar antes, mas o alvo só se completa no fim do período de previsão. Ficou a leitura única em 12 meses, com acompanhamento mensal só dos sinais de alerta.
+
+**Limitação:** o plano supõe que a queda relativa nas duas métricas é parecida. A métrica de confirmação confere a direção; a equivalência só é medida com mais de um ciclo.

@@ -43,7 +43,8 @@ SQL_TRANSFORM = [
 SQL_CHECKS_BEFORE = ["07_quality_checks.sql"]  # dados consistentes antes de treinar o modelo
 SQL_POWERBI = ["09_powerbi_views.sql"]          # views que o Power BI lê (dependem dos notebooks)
 SQL_CHECKS_AFTER = ["08_output_checks.sql"]    # tabelas e views do Power BI consistentes no fim
-NOTEBOOKS = ["01_exploracao.ipynb", "02_modelo.ipynb", "03_validacao_no_tempo.ipynb", "04_regua_de_cobranca.ipynb"]
+NOTEBOOKS = ["01_exploracao.ipynb", "02_modelo.ipynb", "03_validacao_no_tempo.ipynb", "04_regua_de_cobranca.ipynb",
+             "05_plano_teste_ab.ipynb"]
 
 
 def run_sql_file(path: Path) -> None:
